@@ -1,4 +1,4 @@
-"""Support the Project window, with a QR to the donation page."""
+"""Support Development window, with a QR to the donation page."""
 import glob
 import hashlib
 import os
@@ -91,5 +91,5 @@ def show_donate(_params=None):
             open_configuration_page(DONATE_URL)
         except Exception as exc:
             log(f"[donate] could not open {DONATE_URL}: {exc}")
-            xbmcgui.Dialog().ok("Support the Project",
+            xbmcgui.Dialog().ok("Support Development",
                                 f"Open this link on your phone or browser:\n\n{DONATE_URL}")

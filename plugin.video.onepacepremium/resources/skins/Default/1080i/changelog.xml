@@ -155,7 +155,7 @@
                 <width>256</width><height>48</height>
                 <onleft>12</onleft><onright>10</onright>
                 <onup>2060</onup><ondown>2060</ondown>
-                <label>[B]Donate[/B]</label>
+                <label>[B]Support[/B]</label>
                 <font>font13</font>
                 <textcolor>FF888899</textcolor>
                 <focusedcolor>FF14191E</focusedcolor>
