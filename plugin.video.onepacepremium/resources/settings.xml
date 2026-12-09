@@ -32,6 +32,9 @@
         <setting id="p2p_ack" type="bool" default="false" visible="false" />
     </category>
     <category label="Lists">
+        <setting type="lsep" label="My Lists" />
+        <setting label="Merge Into Continue Watching" id="continue_watching" type="bool" default="false" />
+        <setting type="sep" />
         <setting type="lsep" label="Episodes" />
         <setting label="Episode Title Format" id="episode_title_format" type="enum" default="0" values="1x01. Title|Title" />
         <setting label="Hide Watched Episodes" id="hide_watched" type="bool" default="false" />

@@ -21,6 +21,7 @@ _SKIN_MEDIA  = os.path.join(ADDON_DIR, "resources", "skins", "Default", "media")
 
 _PLAYER_ICON = os.path.join(_SKIN_MEDIA, "player2.png")
 _NEXT_ICON   = os.path.join(_SKIN_MEDIA, "next_episodes2.png")
+_CONTINUE_ICON = os.path.join(_SKIN_MEDIA, "continue_watch.png")
 
 
 def _folder_item(label, icon):
@@ -175,12 +176,18 @@ def _get_series_meta(series_id):
 def list_my_lists(params):
     set_content("")
     set_category("My Lists")
-    items = [
-        (build_url("list_in_progress"),   _folder_item("In Progress",   _PLAYER_ICON), True),
-        (build_url("list_next_episodes"),  _folder_item("Next Episodes", _NEXT_ICON),   True),
-    ]
+    if get_setting("continue_watching") == "true":
+        items = [(build_url("list_continue"),
+                  _folder_item("Continue Watching", _CONTINUE_ICON), True)]
+    else:
+        items = [
+            (build_url("list_in_progress"),   _folder_item("In Progress",   _PLAYER_ICON), True),
+            (build_url("list_next_episodes"),  _folder_item("Next Episodes", _NEXT_ICON),   True),
+        ]
     _add_directory_items(items)
-    end_directory(cache=True)
+    # Not cached: Kodi keys that on the URL, so the row would outlive the
+    # setting that chose it.
+    end_directory()
 
 
 def list_in_progress(params):
@@ -241,6 +248,82 @@ def list_in_progress(params):
     _add_directory_items([(url, li, False) for _, url, li in built])
     end_directory()
     log(f"[my_lists] in_progress: {len(built)} episode(s) across {len(by_series)} series")
+
+
+def list_continue(params):
+    """In Progress and Next Episodes as one list, each episode only once."""
+    all_bookmarks = _bookmarks.get_all()
+    series = {bm["series_id"] for bm in all_bookmarks.values()
+              if bm.get("series_id")}
+    series |= set(_watched.get_all_series_ids())
+    if not series:
+        end_directory()
+        return
+
+    set_content("episodes")
+    set_category("Continue Watching")
+    _prefetch_metas(_CATALOG_TYPE, series)
+
+    from .provider_api import series_order
+    ranks = series_order()
+    picked, seen = [], set()
+
+    for series_id in series:
+        meta, video_map, posters, show_title = _get_series_meta(series_id)
+        if not meta:
+            continue
+        watched = _watched.get_watched(series_id)
+        actors = _cast_list(meta)
+
+        # Started and not finished: the newest of these leads the list.
+        for ep_id, bm in all_bookmarks.items():
+            if bm.get("series_id") != series_id or ep_id in watched:
+                continue
+            video = video_map.get(ep_id)
+            if not video or ep_id in seen:
+                continue
+            seen.add(ep_id)
+            rank = (0, -(bm or {}).get("at", 0), video.get("season") or 0,
+                    _episode_number(video) or 0)
+            picked.append((rank, video, ep_id, series_id, meta, show_title,
+                           posters, bm, actors))
+
+        # Then the one to start next, for a series with something finished.
+        if not watched:
+            continue
+        ahead = sorted(
+            [v for v in meta.get("videos", [])
+             if v.get("id") and v.get("season", 0) != 0],
+            key=lambda v: (v.get("season", 0) or 0, _episode_number(v) or 0))
+        nxt = next((v for v in ahead if v.get("id") not in watched), None)
+        if not nxt or nxt["id"] in seen:
+            continue
+        seen.add(nxt["id"])
+        rank = (1, ranks.get(series_id, 10 ** 6), nxt.get("season") or 0,
+                _episode_number(nxt) or 0)
+        picked.append((rank, nxt, nxt["id"], series_id, meta, show_title,
+                       posters, _bookmarks.get(nxt["id"]), actors))
+
+    picked.sort(key=lambda row: row[0])
+
+    from .downloads import held_marks
+    marks = held_marks([row[2] for row in picked])
+    built = []
+    for _rank, video, ep_id, series_id, meta, show_title, posters, bm, actors in picked:
+        result = _build_episode_item(
+            video, ep_id, series_id, meta, show_title, posters, bm,
+            actors=actors, marks=marks,
+        )
+        if result:
+            built.append(result)
+
+    if not built:
+        end_directory()
+        return
+
+    _add_directory_items([(url, li, False) for _, url, li in built])
+    end_directory()
+    log(f"[my_lists] continue: {len(built)} episode(s) across {len(series)} series")
 
 
 def list_next_episodes(params):

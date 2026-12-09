@@ -28,6 +28,7 @@ _ACTIONS = {
     "list_my_lists":       "my_lists:list_my_lists",
     "list_in_progress":    "my_lists:list_in_progress",
     "list_next_episodes":  "my_lists:list_next_episodes",
+    "list_continue":       "my_lists:list_continue",
     "list_downloads":      "downloads:list_downloads",
     "list_on_device":      "downloads:list_on_device",
     "list_manage":         "downloads:list_manage",

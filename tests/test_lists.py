@@ -650,4 +650,84 @@ assert _next_order() == ["B2", "C2", "A2"], _next_order()
 print("  catalogue first, unranked last, season order only as a fallback  OK")
 
 print()
+print("=== Continue Watching: one row a menu, one entry an episode ===")
+
+_cw_shows = {
+    "a": {"name": "One Pace", "videos": [
+        {"id": "A1", "season": 1, "episode": 1, "title": "A1"},
+        {"id": "A2", "season": 1, "episode": 2, "title": "A2"},
+        {"id": "A3", "season": 1, "episode": 3, "title": "A3"}]},
+    "b": {"name": "Muhn Pace", "videos": [
+        {"id": "B1", "season": 1, "episode": 1, "title": "B1"},
+        {"id": "B2", "season": 1, "episode": 2, "title": "B2"}]},
+    "c": {"name": "Kuma Cut", "videos": [
+        {"id": "C1", "season": 1, "episode": 1, "title": "C1"},
+        {"id": "C2", "season": 1, "episode": 2, "title": "C2"}]},
+}
+# a: A1 finished, A2 part-watched -> A2 is BOTH in progress and next
+# b: B1 finished, nothing started -> B2 is next only
+# c: nothing finished, C1 part-watched -> in progress only, no next at all
+_cw_seen = {"a": {"A1"}, "b": {"B1"}, "c": set()}
+_cw_marks = {"A2": {"series_id": "a", "pos": 5.0, "total": 100.0, "at": 900},
+             "C1": {"series_id": "c", "pos": 5.0, "total": 100.0, "at": 500}}
+
+_cw_keep = (_ml._bookmarks.get_all, _ml._bookmarks.get, _ml._watched.get_watched,
+            _ml._watched.get_all_series_ids, _ml._prefetch_metas,
+            _ml._fetch_provider_meta, _pa.series_order)
+_ml._bookmarks.get_all = lambda: dict(_cw_marks)
+_ml._bookmarks.get = lambda eid: _cw_marks.get(eid)
+_ml._watched.get_all_series_ids = lambda: ["a", "b", "c"]
+_ml._watched.get_watched = lambda sid: _cw_seen.get(sid, set())
+_ml._prefetch_metas = lambda ct, ids: None
+_ml._fetch_provider_meta = lambda ct, sid: _cw_shows.get(sid)
+_pa.series_order = lambda: {"a": 0, "b": 1}
+
+_r = harness.recorder()
+_ml.list_continue({})
+_cw = [_re.search(r"[?&]video_id=([^&]+)", u).group(1)
+       for u, _li, _f in _r.directories
+       if _re.search(r"[?&]video_id=([^&]+)", u)]
+print(f"  drew {_cw}")
+
+# A2 is in progress AND the next one, so it appears once, not twice.
+assert _cw.count("A2") == 1, f"A2 was listed twice: {_cw}"
+# Bookmarked first, newest of those first; then the pure next in catalogue order.
+assert _cw == ["A2", "C1", "B2"], _cw
+# c has nothing finished, so it has no "next" at all - it must not vanish.
+assert "C1" in _cw, "a series with only a bookmark disappeared"
+assert _r.ended == [True]
+print("  deduped, bookmarked newest-first, then next in catalogue order  OK")
+
+(_ml._bookmarks.get_all, _ml._bookmarks.get, _ml._watched.get_watched,
+ _ml._watched.get_all_series_ids, _ml._prefetch_metas,
+ _ml._fetch_provider_meta, _pa.series_order) = _cw_keep
+
+print()
+print("=== the My Lists menu follows the setting, and is not cached ===")
+for _value, _want in (("false", ["In Progress", "Next Episodes"]),
+                      ("true", ["Continue Watching"])):
+    S["continue_watching"] = _value
+    _r = harness.recorder()
+    _ml.list_my_lists({})
+    _labels = [li.label for _u, li, _f in _r.directories]
+    print(f"  setting={_value} -> {_labels}")
+    assert _labels == _want, _labels
+_r = harness.recorder()
+S["continue_watching"] = "true"
+_ml.list_my_lists({})
+_icon = _r.directories[0][1].art.get("icon") or ""
+print(f"  icon: {_icon.rsplit(chr(92), 1)[-1].rsplit('/', 1)[-1]}")
+assert _icon.endswith("continue_watch.png"), _icon
+assert (harness.ADDON / "resources" / "skins" / "Default" / "media"
+        / "continue_watch.png").exists(), "the icon is missing from the skin"
+S["continue_watching"] = "false"
+
+# Kodi keys its directory cache on the URL, which does not change with the
+# setting, so this menu must not be cached or the old row would survive.
+_menu = (harness.ADDON / "lib" / "my_lists.py").read_text(encoding="utf-8")
+_body = _menu[_menu.index("def list_my_lists("):_menu.index("def list_in_progress(")]
+assert "cache=True" not in _body, "the menu is cached, so the setting would not land"
+print("  two rows off, one row on, and the menu rebuilds each time  OK")
+
+print()
 print("all assertions passed")
