@@ -514,9 +514,12 @@ _ml_keep = (_dl.read_index, _dl.xbmcvfs.exists, _dl.enabled,
 _dl.read_index = lambda: (_reads.append(1), _ml_index)[1]
 _dl.xbmcvfs.exists = lambda p: p in _ml_live
 _dl.enabled = lambda: True
+# Later rows were watched more recently, so recency is the reverse of
+# the season-and-episode order they are listed in here.
 _ml._bookmarks.get_all = lambda: {
-    eid: {"series_id": "pp_onepacee", "pos": 10.0, "total": 100.0}
-    for eid in _rows}
+    eid: {"series_id": "pp_onepacee", "pos": 10.0, "total": 100.0,
+          "at": 1000 + n}
+    for n, eid in enumerate(_rows)}
 _ml._watched.get_watched = lambda sid: set()
 _ml._watched.get_all_series_ids = lambda: ["pp_onepacee"]
 _ml._prefetch_metas = lambda ct, ids: None
@@ -544,6 +547,42 @@ _ml.list_next_episodes({})
 print(f"  Next Episodes: {len(_rec.directories)} row(s), {len(_reads)} index read(s)")
 assert len(_rec.directories) == 1, "one row a series is the whole point of it"
 assert len(_reads) <= 2, f"the index is still being read per row: {len(_reads)}"
+
+print()
+print("=== In Progress puts what you watched last at the top ===")
+
+
+_ml._watched.get_watched = lambda sid: set()      # nothing finished here
+
+
+def _order():
+    """The episode ids In Progress drew, in the order it drew them."""
+    _r = harness.recorder()
+    _ml.list_in_progress({})
+    out = []
+    for url, _li, _f in _r.directories:
+        found = _re.search(r"[?&]video_id=([^&]+)", url)
+        if found:
+            out.append(found.group(1))
+    return out
+
+
+_newest_first = _order()
+print(f"  drew {len(_newest_first)} row(s), first={_newest_first[:2]}")
+assert _newest_first == list(reversed(_rows)), _newest_first
+
+# An older bookmark with no time at all can only go last.
+_ml._bookmarks.get_all = lambda: {
+    _rows[0]: {"series_id": "pp_onepacee", "pos": 1.0, "total": 100.0},
+    _rows[1]: {"series_id": "pp_onepacee", "pos": 1.0, "total": 100.0,
+               "at": 500},
+    _rows[2]: {"series_id": "pp_onepacee", "pos": 1.0, "total": 100.0,
+               "at": 900},
+}
+_mixed = _order()
+print(f"  with one untimed bookmark -> {_mixed}")
+assert _mixed == [_rows[2], _rows[1], _rows[0]], _mixed
+print("  newest first, and an untimed bookmark sorts last  OK")
 
 (_dl.read_index, _dl.xbmcvfs.exists, _dl.enabled,
  _ml._bookmarks.get_all, _ml._watched.get_watched,

@@ -1,4 +1,5 @@
 import json
+import time
 
 import xbmc
 import xbmcaddon
@@ -68,7 +69,9 @@ def get(episode_id):
 def set_bookmark(episode_id, position, total, series_id=""):
     """Save resume position for an episode."""
     data = _load(fresh=True)
-    entry = {"pos": round(float(position), 1), "total": round(float(total), 1)}
+    entry = {"pos": round(float(position), 1), "total": round(float(total), 1),
+             # In Progress reads this to put the newest first.
+             "at": round(time.time())}
     if series_id:
         entry["series_id"] = series_id
     data[episode_id] = entry

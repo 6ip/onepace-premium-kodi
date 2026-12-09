@@ -214,14 +214,19 @@ def list_in_progress(params):
             video = video_map.get(ep_id)
             if not video:
                 continue
-            picked.append((video, ep_id, series_id, meta, show_title,
+            # Newest first, and an older bookmark with no time sorts last.
+            rank = (-(bm or {}).get("at", 0), video.get("season") or 0,
+                    _episode_number(video) or 0)
+            picked.append((rank, video, ep_id, series_id, meta, show_title,
                            season_poster_map, bm, series_actors))
+
+    picked.sort(key=lambda row: row[0])
 
     # Once for the list, not once a row: each of these used to read the index.
     from .downloads import held_marks
-    marks = held_marks([row[1] for row in picked])
+    marks = held_marks([row[2] for row in picked])
     built = []
-    for video, ep_id, series_id, meta, show_title, posters, bm, actors in picked:
+    for _rank, video, ep_id, series_id, meta, show_title, posters, bm, actors in picked:
         result = _build_episode_item(
             video, ep_id, series_id, meta, show_title, posters, bm,
             actors=actors, marks=marks,
@@ -233,7 +238,6 @@ def list_in_progress(params):
         end_directory()
         return
 
-    built.sort(key=lambda x: x[0])
     _add_directory_items([(url, li, False) for _, url, li in built])
     end_directory()
     log(f"[my_lists] in_progress: {len(built)} episode(s) across {len(by_series)} series")

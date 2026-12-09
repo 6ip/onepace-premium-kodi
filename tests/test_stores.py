@@ -45,6 +45,14 @@ bm.set_bookmark("EP2", 5.0, 100.0, "pp_onepacee")
 print(f"  in memory: {bm.get('EP2')}")
 assert bm.get("EP2")["pos"] == 5.0, "the write is not visible to the next read"
 assert json.loads(DISK[TMP + "/bookmarks.json"])["EP2"]["pos"] == 5.0, "not persisted"
+
+# In Progress orders by this, so a bookmark without it can only sort last.
+import time as _time
+_saved = bm.get("EP2")
+print(f"  recorded at: {_saved.get('at')}")
+assert isinstance(_saved.get("at"), int), _saved
+assert abs(_saved["at"] - _time.time()) < 60, "that is not now"
+assert json.loads(DISK[TMP + "/bookmarks.json"])["EP2"].get("at"),     "the time was not persisted"
 bm.clear("EP2")
 print(f"  after clear: {bm.get('EP2')}")
 assert bm.get("EP2") is None
