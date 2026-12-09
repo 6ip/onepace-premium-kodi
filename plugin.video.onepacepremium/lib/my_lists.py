@@ -284,13 +284,21 @@ def list_next_episodes(params):
             continue
 
         ep_id = next_video.get("id")
-        picked.append((next_video, ep_id, series_id, meta, show_title,
+        picked.append((series_id, next_video, ep_id, meta, show_title,
                        season_poster_map, _bookmarks.get(ep_id), _cast_list(meta)))
 
+    # Where Browse puts each show, so these read the same way. Cached only, so
+    # a series the catalogue has not named yet goes last rather than first.
+    from .provider_api import series_order
+    ranks = series_order()
+    picked.sort(key=lambda row: (ranks.get(row[0], 10 ** 6),
+                                 row[1].get("season") or 0,
+                                 _episode_number(row[1]) or 0))
+
     from .downloads import held_marks
-    marks = held_marks([row[1] for row in picked])
+    marks = held_marks([row[2] for row in picked])
     built = []
-    for video, ep_id, series_id, meta, show_title, posters, bm, actors in picked:
+    for series_id, video, ep_id, meta, show_title, posters, bm, actors in picked:
         result = _build_episode_item(
             video, ep_id, series_id, meta, show_title, posters, bm,
             actors=actors, marks=marks,
@@ -302,7 +310,6 @@ def list_next_episodes(params):
         end_directory()
         return
 
-    built.sort(key=lambda x: x[0])
     _add_directory_items([(url, li, False) for _, url, li in built])
     end_directory()
     log(f"[my_lists] next_episodes: {len(built)} series")

@@ -591,4 +591,63 @@ print("  newest first, and an untimed bookmark sorts last  OK")
 print("  one read for the list, and a deleted file unmarked here too  OK")
 
 print()
+print("=== Next Episodes reads in catalogue order, not by season number ===")
+from lib import provider_api as _pa
+
+
+def _show(name, season, ids):
+    return {"name": name, "videos": [
+        {"id": i, "season": season, "episode": n + 1, "title": i}
+        for n, i in enumerate(ids)]}
+
+
+# By season number this would read b(1), c(2), a(12) - the old behaviour.
+_shows = {"a": _show("One Pace", 12, ["A1", "A2"]),
+          "b": _show("Muhn Pace", 1, ["B1", "B2"]),
+          "c": _show("Kuma Cut", 2, ["C1", "C2"])}
+_seen = {"a": {"A1"}, "b": {"B1"}, "c": {"C1"}}
+
+_next_keep = (_ml._bookmarks.get_all, _ml._watched.get_watched,
+              _ml._watched.get_all_series_ids, _ml._prefetch_metas,
+              _ml._fetch_provider_meta, _pa.series_order)
+_ml._bookmarks.get_all = lambda: {}
+_ml._watched.get_all_series_ids = lambda: ["a", "b", "c"]
+_ml._watched.get_watched = lambda sid: _seen.get(sid, set())
+_ml._prefetch_metas = lambda ct, ids: None
+_ml._fetch_provider_meta = lambda ct, sid: _shows.get(sid)
+_pa.series_order = lambda: {"a": 0, "b": 1}        # c is not ranked
+
+
+def _next_order():
+    _r = harness.recorder()
+    _ml.list_next_episodes({})
+    out = []
+    for url, _li, _f in _r.directories:
+        found = _re.search(r"[?&]video_id=([^&]+)", url)
+        if found:
+            out.append(found.group(1))
+    return out
+
+
+_drawn = _next_order()
+print(f"  drew {_drawn}")
+assert _drawn == ["A2", "B2", "C2"], _drawn
+
+# Rank decides, even when the seasons say otherwise: a is season 12 and b is
+# season 1, yet a comes first because the catalogue puts it first.
+_pa.series_order = lambda: {"b": 0, "a": 1}
+print(f"  with the ranks swapped -> {_next_order()}")
+assert _next_order() == ["B2", "A2", "C2"], _next_order()
+
+# No catalogue cached at all, so it falls back to season and episode.
+_pa.series_order = lambda: {}
+print(f"  with nothing cached -> {_next_order()}")
+assert _next_order() == ["B2", "C2", "A2"], _next_order()
+
+(_ml._bookmarks.get_all, _ml._watched.get_watched,
+ _ml._watched.get_all_series_ids, _ml._prefetch_metas,
+ _ml._fetch_provider_meta, _pa.series_order) = _next_keep
+print("  catalogue first, unranked last, season order only as a fallback  OK")
+
+print()
 print("all assertions passed")
