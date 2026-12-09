@@ -301,7 +301,7 @@ print(f"  both   -> {_both[:2]} ... {_both[-1]}")
 
 assert _num[0] == "Season 1" and _num[-1] == "Specials", _num[:2]
 assert _arc[0] == "Romance Dawn" and _arc[1] == "Orange Town", _arc[:2]
-assert _both[0] == "Season 1 · Romance Dawn", _both[0]
+assert _both[0] == "S1 · Romance Dawn", _both[0]
 assert len(_num) == len(_arc) == len(_both), "a mode lost or gained a row"
 
 # The feed calls season 0 "Specials", which is what we call it already.
@@ -344,7 +344,7 @@ META[0] = ONEPACE
 # The notice when a season finishes has to name it like the row did.
 for _mode, _want in (("0", "Season 1 fully watched"),
                      ("1", "Romance Dawn fully watched"),
-                     ("2", "Season 1 · Romance Dawn fully watched")):
+                     ("2", "S1 · Romance Dawn fully watched")):
     S["season_labels"] = _mode
     _said = [m for m, _ in episodes(1, S1, hide=True).notifications]
     print(f"  mode {_mode} finished-season notice -> {_said}")

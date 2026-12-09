@@ -1654,8 +1654,8 @@ for _mode in ("0", "1", "2"):
     print(f"  mode {_mode} -> {_label_modes[_mode]}")
 assert _label_modes["0"] == ["Season 1", "Season 2"], _label_modes["0"]
 assert _label_modes["1"] == ["Romance Dawn", "Orange Town"], _label_modes["1"]
-assert _label_modes["2"] == ["Season 1 · Romance Dawn",
-                             "Season 2 · Orange Town"], _label_modes["2"]
+assert _label_modes["2"] == ["S1 · Romance Dawn",
+                             "S2 · Orange Town"], _label_modes["2"]
 
 # The breadcrumb inside a season has to agree with the row that opened it.
 store["season_labels"] = "1"
@@ -2376,7 +2376,7 @@ kodistub.recorder.reset()
 er.download_season({"catalog_type": "series", "video_id": "pp_onepacee",
                     "season": "6"})
 print(f"  both mode dialog: {asked['heading']!r}")
-assert asked["heading"] == "Download Season 6 · Arlong Park", asked["heading"]
+assert asked["heading"] == "Download S6 · Arlong Park", asked["heading"]
 store["season_labels"] = "0"
 attempts[:], asked_quiet[:] = _keep
 kodistub.recorder.reset()

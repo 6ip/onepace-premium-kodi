@@ -196,7 +196,8 @@ def season_labeller(meta: dict):
         # An unnamed season, or one the feed calls what we already call it.
         if mode == "number" or not arc or arc == plain:
             return plain
-        return arc if mode == "arc" else f"{plain} · {arc}"
+        # Paired with a name the number is only a prefix, so it stays short.
+        return arc if mode == "arc" else f"S{int(season)} · {arc}"
 
     return label
 
