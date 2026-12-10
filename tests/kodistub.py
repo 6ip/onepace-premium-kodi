@@ -7,6 +7,8 @@ import sys
 import types
 
 ADDON_ROOT = None       # set by install(); the add-on directory
+ADDON_ID = None         # set by install(); which add-on is under test
+ROOTS = {}              # every add-on the suite may ask about, by id
 FIXTURES = None         # set by install(); tests/fixtures
 
 
@@ -35,7 +37,10 @@ class Recorder:
         self.jsonrpc = []          # executeJSONRPC payloads
         # Kodi's answer when it has never heard of the add-on asked about.
         self.jsonrpc_reply = '{"jsonrpc":"2.0","id":1,"error":{"code":-32602}}'
-        _WINDOW_PROPS.clear()
+        # Emptied in place: a Window a test already holds keeps its dict,
+        # and writes through it stay visible to the add-on.
+        for props in _WINDOW_PROPS.values():
+            props.clear()
 
 
 recorder = Recorder()
@@ -165,18 +170,26 @@ class Monitor:
 
 
 class Player:
+    playing_file = ""
+
     def isPlaying(self):
         return False
+
+    def getPlayingFile(self):
+        return Player.playing_file
 
 
 NOTIFICATION_INFO, NOTIFICATION_ERROR, NOTIFICATION_WARNING = 0, 1, 2
 INPUT_ALPHANUM = 0
 
 
-def install(addon_root, fixtures, settings=None):
+def install(addon_root, fixtures, settings=None,
+            addon_id="plugin.video.onepacepremium", roots=None):
     """Put the fake Kodi modules on sys.modules and the add-on on sys.path."""
-    global ADDON_ROOT, FIXTURES
-    ADDON_ROOT, FIXTURES = str(addon_root), str(fixtures)
+    global ADDON_ROOT, FIXTURES, ADDON_ID, ROOTS
+    ADDON_ROOT, FIXTURES, ADDON_ID = str(addon_root), str(fixtures), addon_id
+    ROOTS = {addon_id: str(addon_root)}
+    ROOTS.update({k: str(v) for k, v in (roots or {}).items()})
     store = dict(settings or {})
 
     def module(name, **attrs):
@@ -187,12 +200,16 @@ def install(addon_root, fixtures, settings=None):
 
     class Addon:
         def __init__(self, *a):
-            pass
+            # An id we were never told about is not installed, as in Kodi.
+            self._id = a[0] if a else ADDON_ID
+            if self._id not in ROOTS:
+                raise RuntimeError(f"Unknown addon id {self._id}")
 
         def getAddonInfo(self, key):
-            return {"id": "plugin.video.onepacepremium", "path": ADDON_ROOT,
+            root = ROOTS.get(self._id, ADDON_ROOT)
+            return {"id": self._id, "path": root,
                     "profile": FIXTURES + "/", "version": "0.0.0",
-                    "icon": ADDON_ROOT + "/resources/icon.png"}.get(key, "")
+                    "icon": root + "/resources/icon.png"}.get(key, "")
 
         def getSetting(self, key):
             return store.get(key, "")
@@ -207,7 +224,8 @@ def install(addon_root, fixtures, settings=None):
         recorder.jsonrpc.append(payload)
         return recorder.jsonrpc_reply
 
-    module("xbmc", log=lambda *a, **k: None, LOGINFO=0, LOGWARNING=1, LOGERROR=2,
+    module("xbmc", log=lambda *a, **k: None, LOGDEBUG=0, LOGINFO=1, LOGWARNING=2,
+           LOGERROR=3, LOGFATAL=4,
            translatePath=lambda p: p, executebuiltin=_builtin,
            executeJSONRPC=_jsonrpc,
            getInfoLabel=lambda k: recorder.infolabels.get(k, ""),

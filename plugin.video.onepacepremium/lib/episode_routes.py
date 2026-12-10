@@ -16,6 +16,7 @@ from .provider_api import (_compose_url, _fetch_provider_meta, countable_episode
                             season_labeller, season_overviews,
                             _parse_air_date, _parse_release_year,
                             _parse_runtime_seconds)
+from . import p2p
 from .route_common import (_add_directory_items, _notify_error, _notify_info,
                             end_directory, set_category, set_content,
                             set_resolved)
@@ -24,8 +25,32 @@ from .utils import (ADDON_NAME, build_url,
                      ensure_p2p_ready,
                      fetch_data, get_base_url, get_config_prefix,
                      get_secret_string,
-                     get_setting, is_elementum_installed_and_enabled, log,
-                     refresh_container)
+                     get_setting, log,
+                     refresh_container, torrent_backend)
+
+
+def _torrent_url(stream, behavior_hints, stream_name):
+    """A torrent stream as something playable, or None and what to say."""
+    magnet = convert_info_hash_to_magnet(
+        stream["infoHash"],
+        stream.get("sources", []),
+        behavior_hints.get("filename", stream_name),
+    )
+    file_idx = stream.get("fileIdx")
+
+    backend = torrent_backend()
+    if backend == "ours":
+        # Held as a magnet, so drawing a list never joins a swarm.
+        return p2p.defer(magnet, file_idx), ""
+    if backend == "elementum":
+        url = "plugin://plugin.video.elementum/play?uri=" + parse.quote_plus(magnet)
+        if file_idx is not None:
+            url += f"&index={file_idx}&oindex={file_idx}"
+        # Resume is ours, so stop Elementum asking too.
+        return url + "&doresume=false", ""
+    if not p2p.enabled():
+        return None, "Turn on Play Torrents in settings to play this."
+    return None, "The torrent engine is not installed yet."
 
 # Notice cards that sit in an episode slot but aren't episodes.
 _NOTICE_ID_PREFIX = "pp_COMPLETE"
@@ -501,8 +526,7 @@ def _choose_stream(params, downloadable_only=False, quiet=False, prefer=None,
     if sub_id.startswith("pp_"):
         sub_id = sub_id[3:]
 
-    elementum_available   = None
-    elementum_warning_sent = False
+    torrent_warning_sent = False
     valid_streams  = []
     dialog_labels  = []
     binge_groups   = []
@@ -517,25 +541,12 @@ def _choose_stream(params, downloadable_only=False, quiet=False, prefer=None,
         if "url" in stream:
             resolved_url = stream["url"]
         elif "infoHash" in stream:
-            if elementum_available is None:
-                elementum_available = is_elementum_installed_and_enabled()
-            if not elementum_available:
-                if not elementum_warning_sent:
-                    _notify_error("Elementum is required for torrent playback.")
-                    elementum_warning_sent = True
+            resolved_url, problem = _torrent_url(stream, behavior_hints, stream_name)
+            if resolved_url is None:
+                if not torrent_warning_sent:
+                    _notify_error(problem)
+                    torrent_warning_sent = True
                 continue
-            magnet_link = convert_info_hash_to_magnet(
-                stream["infoHash"],
-                stream.get("sources", []),
-                behavior_hints.get("filename", stream_name),
-            )
-            file_idx = stream.get("fileIdx")
-            elementum_url = "plugin://plugin.video.elementum/play?uri=" + parse.quote_plus(magnet_link)
-            if file_idx is not None:
-                elementum_url += f"&index={file_idx}&oindex={file_idx}"
-            # Resume is ours, so stop Elementum asking too.
-            elementum_url += "&doresume=false"
-            resolved_url = elementum_url
         else:
             continue
 
@@ -911,8 +922,7 @@ def get_streams(params):
 
     stream_items = []
     stream_count = len(streams)
-    elementum_available = None
-    elementum_warning_sent = False
+    torrent_warning_sent = False
 
     for stream in streams:
         stream_name = stream.get("name", "")
@@ -962,28 +972,13 @@ def get_streams(params):
         if "url" in stream:
             resolved_stream_url = stream["url"]
         elif "infoHash" in stream:
-            if elementum_available is None:
-                elementum_available = is_elementum_installed_and_enabled()
-            if not elementum_available:
-                if not elementum_warning_sent:
-                    _notify_error("Elementum is required for torrent playback.")
-                    elementum_warning_sent = True
+            resolved_stream_url, problem = _torrent_url(
+                stream, behavior_hints, stream_name)
+            if resolved_stream_url is None:
+                if not torrent_warning_sent:
+                    _notify_error(problem)
+                    torrent_warning_sent = True
                 continue
-
-            magnet_link = convert_info_hash_to_magnet(
-                stream["infoHash"],
-                stream.get("sources", []),
-                behavior_hints.get("filename", stream_name),
-            )
-            file_idx = stream.get("fileIdx")
-            elementum_url = "plugin://plugin.video.elementum/play?uri=" + parse.quote_plus(magnet_link)
-            if file_idx is not None:
-                elementum_url += f"&index={file_idx}&oindex={file_idx}"
-            # Resume is ours, so stop Elementum asking too.
-            elementum_url += "&doresume=false"
-            resolved_stream_url = (
-                elementum_url
-            )
         else:
             continue
 

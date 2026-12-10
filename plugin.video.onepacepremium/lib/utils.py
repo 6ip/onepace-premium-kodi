@@ -1,4 +1,3 @@
-import json
 import os
 import sys
 import threading
@@ -43,9 +42,8 @@ ALERT_ICON = os.path.join(ADDON_DIR, "resources", "skins", "Default", "media", "
 REQUEST_TIMEOUT = 20
 _SESSION = None
 
+# Only a fallback now, for viewers who already have it.
 ELEMENTUM_ID = "plugin.video.elementum"
-# Our feed carries the ElementumOrg repository, so send them there.
-ONEPACE_REPO_ID = "repository.onepacepremium"
 
 
 def session():
@@ -258,20 +256,6 @@ def is_elementum_installed_and_enabled():
         return False
 
 
-def elementum_state():
-    """One of "ready", "disabled" or "missing"."""
-    if is_elementum_installed_and_enabled():
-        return "ready"
-    try:
-        reply = json.loads(xbmc.executeJSONRPC(json.dumps({
-            "jsonrpc": "2.0", "id": 1, "method": "Addons.GetAddonDetails",
-            "params": {"addonid": ELEMENTUM_ID, "properties": ["enabled"]},
-        })))
-    except ValueError:
-        return "missing"
-    return "disabled" if "result" in reply else "missing"
-
-
 def ensure_configured():
     if get_base_url():
         return True
@@ -287,25 +271,43 @@ def ensure_configured():
     return False
 
 
-def _offer_elementum(state):
-    """Torrents are played by Elementum, so its absence is the first thing to say."""
+def torrent_backend():
+    """What would play a torrent now: "ours", "elementum", or "" for nothing."""
+    from . import p2p
+    if not p2p.unavailable():
+        return "ours"
+    # Only ever a fallback now, for viewers who already have it.
+    if is_elementum_installed_and_enabled():
+        return "elementum"
+    return ""
+
+
+def _offer_engine():
+    """Nothing can play a torrent yet, so say what would fix that."""
+    from . import p2p
     preamble = ("No debrid service is set up, so episodes play over "
-                "peer-to-peer, which needs the Elementum add-on.\n\n")
-    if state == "disabled":
-        message, label = preamble + "Elementum is installed but switched off.", "Enable Elementum"
+                "peer-to-peer")
+    if not p2p.enabled():
+        message = preamble + ", and Playing Torrents is switched off."
+        label, action = "Turn It On", None
+    elif p2p.service_installed() and not p2p.service_enabled():
+        message = preamble + (", and torrent streaming is switched off in "
+                              "One Pace P2P Engine.")
+        label, action = "Open Its Settings", f"Addon.OpenSettings({p2p.SERVICE_ID})"
     else:
-        # Said as two steps because it is two steps.
-        message, label = preamble + (
-            "Our repository will open. Install ElementumOrg Repository there, "
-            "then Elementum from inside it."), "Open Repository"
+        # One step, because the engine lives in the repository they already have.
+        message = preamble + (", which needs the One Pace P2P Engine add-on.\n\n"
+                              "It is in this add-on's own repository, so "
+                              "installing it is one step.")
+        label, action = "Install", f"InstallAddon({p2p.SERVICE_ID})"
 
     choice = xbmcgui.Dialog().yesnocustom(
         ADDON_NAME, message, "Configure", "Not now", label)
     if choice == 1:
-        xbmc.executebuiltin(
-            f"EnableAddon({ELEMENTUM_ID})" if state == "disabled"
-            else f"ActivateWindow(addonbrowser,addons://{ONEPACE_REPO_ID}/,return)"
-        )
+        if action:
+            xbmc.executebuiltin(action)
+        else:
+            set_setting("p2p_enabled", "true")
     elif choice == 2:
         xbmc.executebuiltin(f"Addon.OpenSettings({ADDON_ID})")
     return False
@@ -334,9 +336,8 @@ def ensure_p2p_ready(silent=False):
     """Whether a viewer with no debrid key may go ahead over peer-to-peer."""
     if silent:
         return get_setting("p2p_ack") == "true"
-    state = elementum_state()
-    if state != "ready":
-        return _offer_elementum(state)
+    if not torrent_backend():
+        return _offer_engine()
     if get_setting("p2p_ack") == "true":
         return True
     return _ask_p2p()

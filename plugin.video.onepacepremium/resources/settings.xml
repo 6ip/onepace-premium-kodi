@@ -25,8 +25,16 @@
         <setting label="Continue To Next Season" id="autoplay_next_season" type="bool" default="true" subsetting="true" enable="eq(-2,true)" />
         <setting label="Ask If Still Watching After" id="autoplay_still_watching" type="slider" default="3" range="0,1,10" option="int" subsetting="true" enable="eq(-3,true)" />
         <setting label="Lift Card Over Player Controls" id="autoplay_card_lift" type="slider" default="100" range="0,20,240" option="int" subsetting="true" enable="eq(-4,true)" />
+    </category>
+    <category label="Torrent (P2P)">
+        <setting type="lsep" label="Peer-To-Peer" />
+        <setting label="Play Torrents" id="p2p_enabled" type="bool" default="true" />
         <setting type="sep" />
-        <setting type="lsep" label="Torrent" />
+        <setting type="lsep" label="Engine" />
+        <setting label="Engine Settings" id="open_p2p_settings" type="action" enable="eq(-3,true)" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/open_engine.py)" />
+        <setting label="Engine On Another Machine" id="p2p_engine_url" type="text" default="" enable="eq(-4,true)" />
+        <setting type="sep" />
+        <setting type="lsep" label="Elementum" />
         <setting label="Check Availability" id="setup_elementum" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/setup_elementum.py)" />
         <setting label="Direct Playback (experimental)" id="elementum_direct" type="bool" default="false" />
         <setting id="p2p_ack" type="bool" default="false" visible="false" />

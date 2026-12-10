@@ -5,18 +5,27 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ADDON = HERE.parent / "plugin.video.onepacepremium"
+SERVICE = HERE.parent / "service.onepace.p2p"
 FIXTURES = HERE / "fixtures"
 
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 
-def setup(settings=None, handle="1", query="?"):
+def setup(settings=None, handle="1", query="?", with_service=False):
     """Install the stubs and return the mutable settings store."""
     import kodistub
-    store = kodistub.install(ADDON, FIXTURES, settings)
+    extra = {"service.onepace.p2p": SERVICE} if with_service else None
+    store = kodistub.install(ADDON, FIXTURES, settings, roots=extra)
     sys.argv = ["plugin://plugin.video.onepacepremium/", handle, query]
     return store
+
+
+def setup_service(settings=None):
+    """The same, for the P2P service add-on rather than the video one."""
+    import kodistub
+    return kodistub.install(SERVICE, FIXTURES, settings,
+                            addon_id="service.onepace.p2p")
 
 
 def meta(name):

@@ -215,4 +215,78 @@ assert [(code, label) for _, code, label in _tools] == list(_routes), \
 print("  same services, same order, same names  OK")
 
 print()
+print("=== the two add-ons agree on how they speak to each other ===")
+# The video add-on and the P2P service pass these window properties between
+# them. They are declared twice, in two add-ons, so drift is silent and fatal.
+SERVICE_XML = ET.parse(harness.SERVICE / "resources" / "settings.xml").getroot()
+SERVICE_ADDON = ET.parse(harness.SERVICE / "addon.xml").getroot()
+_bridge = (harness.SERVICE / "lib" / "bridge.py").read_text(encoding="utf-8")
+_p2p = (LIB / "p2p.py").read_text(encoding="utf-8")
+
+for name in ("want", "state", "port", "since"):
+    theirs = re.search(rf'^{name.upper()} = "([\w.]+)"', _bridge, re.M)
+    ours = re.search(rf'^_{name.upper()} = "([\w.]+)"', _p2p, re.M)
+    assert theirs and ours, name
+    print(f"  {name:<6} {ours.group(1)} == {theirs.group(1)}")
+    assert ours.group(1) == theirs.group(1), (
+        f"the two add-ons disagree about the {name} property")
+
+# The states the service publishes are the ones we test for.
+for literal in ("ready", "failed"):
+    assert f'{literal.upper()} = "{literal}"' in _bridge, literal
+    assert f'"{literal}"' in _p2p, f"p2p.py never looks for {literal}"
+print("  ready and failed mean the same on both sides  OK")
+
+# Every state carries when it was set, or a stale failure reads as current.
+assert "setProperty(SINCE" in _bridge, (
+    "the service publishes a state without saying when")
+assert "_since()" in _p2p, "p2p.py never checks how old a failure is"
+print("  a failure is only acted on if it is newer than the request  OK")
+
+service_id = re.search(r'SERVICE_ID = "([\w.]+)"', _p2p).group(1)
+print(f"  service id: {service_id}")
+assert service_id == SERVICE_ADDON.get("id"), (
+    "the id we install and open settings for is not the add-on's own")
+_opener = (harness.ADDON / "lib" / "open_engine.py").read_text(encoding="utf-8")
+assert f'SERVICE_ID = "{service_id}"' in _opener, (
+    "the settings opener points at another add-on")
+assert "Addon.OpenSettings({SERVICE_ID})" in _opener, (
+    "nothing opens the engine's settings")
+opened = [s.get("action") for s in SETTINGS.iter("setting")
+          if "open_engine.py" in (s.get("action") or "")]
+assert len(opened) == 1, "our settings do not run the engine-settings opener"
+# Kodi gives both add-ons the same window, so ours has to close first.
+assert "SendClick" in _opener and "Window.IsActive" in _opener, (
+    "the opener does not close our settings before opening the engine's")
+print("  Engine Settings closes ours first, then opens the engine's  OK")
+
+print()
+print("=== the service add-on's own settings hold together ===")
+for cat in SERVICE_XML.findall("category"):
+    items = cat.findall("setting")
+    for i, row in enumerate(items):
+        for off in re.findall(r"eq\(-(\d+),", row.get("enable") or ""):
+            target = items[i - int(off)]
+            assert target.get("id"), f"{row.get('id')} points at a separator"
+            print(f"  {row.get('id'):<18} enable -> {target.get('id')}")
+
+missing = []
+for row in SERVICE_XML.iter("setting"):
+    for script in re.findall(r"addons/service\.onepace\.p2p/([\w/]+\.py)",
+                             row.get("action") or ""):
+        if not (harness.SERVICE / script).exists():
+            missing.append(script)
+assert not missing, missing
+print(f"  its RunScript targets exist: {not missing}")
+
+# Every setting it offers is one its own code reads.
+_service_src = "\n".join(f.read_text(encoding="utf-8")
+                         for f in (harness.SERVICE / "lib").glob("*.py"))
+unread = [row.get("id") for row in SERVICE_XML.iter("setting")
+          if row.get("id") and row.get("type") != "action"
+          and f'"{row.get("id")}"' not in _service_src]
+print(f"  settings nothing reads: {unread or 'none'}")
+assert not unread, unread
+
+print()
 print("all assertions passed")

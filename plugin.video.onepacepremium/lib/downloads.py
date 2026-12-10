@@ -10,6 +10,7 @@ import xbmcgui
 import xbmcvfs
 
 from . import download_queue
+from . import p2p
 from .route_common import (_add_directory_items, _notify_error, _notify_info,
                            end_directory, set_category, set_content)
 from .utils import (ADDON_ID, background, build_url, get_setting, log,
@@ -26,7 +27,8 @@ _CHUNK = 1024 * 256
 _TICK = 0.25
 _ILLEGAL = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
-# Anything else we cannot fetch ourselves, like an Elementum magnet.
+# Anything else we cannot fetch ourselves, like an Elementum magnet. A
+# torrent of our own counts: the engine serves it over plain HTTP.
 _DOWNLOADABLE = ("http://", "https://")
 
 
@@ -54,7 +56,7 @@ def folder():
 
 
 def is_downloadable(url):
-    return url.startswith(_DOWNLOADABLE)
+    return url.startswith(_DOWNLOADABLE) or p2p.is_deferred(url)
 
 
 def safe_name(text, fallback="Unknown"):
@@ -263,6 +265,9 @@ def remember_into(data, path, params, meta=None, subtitles=(), artwork=None):
 
 def _info_hash_of(url):
     """The debrid link carries the release hash: /play/<key>/<hash>/<size>/..."""
+    if p2p.is_deferred(url):
+        # A torrent wears its hash openly, so the stale check works there too.
+        return p2p.info_hash_of(url)
     parts = [p for p in url.split("/") if len(p) == 40 and all(
         c in "0123456789abcdef" for c in p.lower())]
     return parts[0].lower() if parts else ""
@@ -424,8 +429,19 @@ def _fetch(params, meta, directory, name, already, progress, ticket):
     monitor = xbmc.Monitor()
     written, total, stopped = 0, 0, False
     started, last_tick, updates = time.monotonic(), 0.0, 0
+    opener = session
+    torrent = p2p.info_hash_of(url) if p2p.is_deferred(url) else ""
+    if p2p.is_deferred(url):
+        # With the slot in hand, so a download that is only queued joins
+        # no swarm and holds no peers.
+        served = p2p.resolve(url, for_download=True)
+        if not served:
+            progress.close()
+            _notify_error("The torrent would not start")
+            return FAILED
+        url, opener = served, p2p.session
     try:
-        response = session().get(url, stream=True, timeout=30)
+        response = opener().get(url, stream=True, timeout=30)
         response.raise_for_status()
         # Checked before a byte is written: the redirect is the whole answer.
         if error_code(response.url):
@@ -517,6 +533,8 @@ def _fetch(params, meta, directory, name, already, progress, ticket):
         # A season writes one summary for the whole run instead.
         write_report(name, [describe(read_index()["files"].get(destination, {}))])
     refresh_container()
+    # Our own copy is written, so the engine's duplicate is dead weight.
+    p2p.release(torrent)
     return OK
 
 

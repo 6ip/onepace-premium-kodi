@@ -2,14 +2,17 @@ DIST    = dist
 BUILD   = build
 ADDON   = plugin.video.onepacepremium
 REPO    = repository.onepacepremium
+P2P     = service.onepace.p2p
 ASSETS  = assets
 
 V_ADDON := $(shell sed -n 's/^<addon.*version="\([^"]*\)".*/\1/p' $(ADDON)/addon.xml)
 V_REPO  := $(shell sed -n 's/^<addon.*version="\([^"]*\)".*/\1/p' $(REPO)/addon.xml)
+V_P2P   := $(shell sed -n 's/^<addon.*version="\([^"]*\)".*/\1/p' $(P2P)/addon.xml)
 
 all: clean
-	@echo "🚀 Building One Pace Addon Kodi Repository (Plugin v$(V_ADDON) / Repo v$(V_REPO))..."
-	@$(MAKE) build-zip ID=$(ADDON) VER=$(V_ADDON) IS_ADDON=1 --no-print-directory
+	@echo "🚀 Building One Pace Addon Kodi Repository (Plugin v$(V_ADDON) / P2P v$(V_P2P) / Repo v$(V_REPO))..."
+	@$(MAKE) build-zip ID=$(ADDON) VER=$(V_ADDON) IS_ADDON=1 WITH_SHOTS=1 --no-print-directory
+	@$(MAKE) build-zip ID=$(P2P)   VER=$(V_P2P)   IS_ADDON=1 --no-print-directory
 	@$(MAKE) build-zip ID=$(REPO)  VER=$(V_REPO) --no-print-directory
 	@echo "🔗 Fetching third-party add-ons..."
 	@python3 fetch_vendored.py
@@ -34,7 +37,7 @@ build-zip:
 	cp $(ASSETS)/background.png $(DIST)/$(ID)/fanart.png; \
 	cp $(ASSETS)/icon.png $(DIST)/$(ID)/$${IMG_DIR}icon.png; \
 	cp $(ASSETS)/background.png $(DIST)/$(ID)/$${IMG_DIR}fanart.png
-	@SS=$(if $(IS_ADDON),$(ASSETS)/screenshots,); \
+	@SS=$(if $(WITH_SHOTS),$(ASSETS)/screenshots,); \
 	if [ -n "$$SS" ] && [ -d "$$SS" ]; then \
 	mkdir -p $(BUILD)/$(ID)/resources/screenshots $(DIST)/$(ID)/resources/screenshots; \
 	cp $$SS/*.jpg $(BUILD)/$(ID)/resources/screenshots/; \

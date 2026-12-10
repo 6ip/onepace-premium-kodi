@@ -9,9 +9,10 @@ import xbmcvfs
 
 from . import bookmarks as _bookmarks
 from . import elementum as _elementum
+from . import p2p as _p2p
 from . import watched as _watched
 from .route_common import set_resolved
-from .utils import (ADDON_ID, build_url, get_setting, is_widget,
+from .utils import (ADDON_ID, ADDON_NAME, build_url, get_setting, is_widget,
                     log, ping_widgets, session)
 
 _SUBS_URL = "https://6ip.github.io/onepace-premium-subs/meta/subtitles.json"
@@ -558,7 +559,17 @@ def play_video(params):
     video_url = params["video_url"]
 
     # Resolve here, so our ListItem stays the playing item.
-    if _elementum.direct_enabled() and video_url.startswith(_elementum.PLUGIN_PREFIX):
+    if _p2p.is_deferred(video_url):
+        # Only now does anything join the swarm, which is why a list is quick.
+        served = _p2p.resolve(video_url)
+        if not served:
+            xbmcgui.Dialog().notification(
+                ADDON_NAME, "The torrent would not start",
+                xbmcgui.NOTIFICATION_ERROR, 5000, True)
+            set_resolved(xbmcgui.ListItem(), False)
+            return
+        video_url = served
+    elif _elementum.direct_enabled() and video_url.startswith(_elementum.PLUGIN_PREFIX):
         direct_url = _elementum.resolve_plugin_url(video_url)
         if direct_url:
             video_url = direct_url
@@ -659,5 +670,9 @@ def play_video(params):
     set_resolved(list_item)
 
     if series_id and episode_id:
-        _monitor_playback(series_id, episode_id, video_url,
-                          autoplay=bool(params.get("autoplay")), season=season)
+        try:
+            _monitor_playback(series_id, episode_id, video_url,
+                              autoplay=bool(params.get("autoplay")), season=season)
+        finally:
+            # Nothing reads it now, so the engine need not keep holding it.
+            _p2p.release_served(video_url)
