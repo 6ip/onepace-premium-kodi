@@ -55,12 +55,23 @@ class FakeEngine:
 
 class FakeApi:
     applied = []
+    # What a previous session left with the engine, and what we let go of.
+    holding = []
+    removed = []
 
     def __init__(self, port, **kwargs):
         self.port = port
 
     def ready(self):
         return True
+
+    def torrents(self):
+        return list(FakeApi.holding)
+
+    def remove(self, info_hash, delete=True):
+        FakeApi.removed.append((info_hash, delete))
+        FakeApi.holding = [t for t in FakeApi.holding
+                           if t.get("info_hash") != info_hash]
 
     def apply(self, settings, reset=False):
         FakeApi.applied.append(settings)
@@ -78,6 +89,7 @@ def fresh(settings=None):
     S.update(settings or {})
     FakeEngine.log.clear()
     FakeApi.applied.clear()
+    FakeApi.holding, FakeApi.removed = [], []
     bridge.drop_want()
     bridge.publish(bridge.OFF)
     return supervisor.Supervisor(xbmc.Monitor())
@@ -201,6 +213,53 @@ print(f"  nobody asked, but it is {bridge.state()}")
 assert sup.ready, "start at boot means it comes up on its own"
 
 print()
+print("=== a start with Kodi says so, silently; one a play asked for does not ===")
+# Nothing else reports a boot start: before this, the only way to know the
+# engine was up was to read kodi.log.
+told = harness.recorder()
+sup = fresh()
+sup.tick(now=3100)
+print(f"  at boot -> {told.notifications}")
+assert sup.ready
+assert any(str(PORT) in message for message, _ in told.notifications), (
+    "a start with Kodi has to say so")
+
+told = harness.recorder()
+sup = fresh({"start_at_boot": "false"})
+bridge.want(3200)
+sup.tick(now=3200)
+print(f"  asked for by a play -> {told.notifications}")
+assert sup.ready
+assert not told.notifications, (
+    "the progress dialog already narrates a start a play asked for")
+
+# And whoever does not want to hear about it can say so.
+told = harness.recorder()
+sup = fresh({"boot_notice": "false"})
+sup.tick(now=3300)
+print(f"  with the notice off -> {told.notifications}")
+assert sup.ready and not told.notifications
+
+print()
+print("=== a boot that fails says why, once, instead of failing in silence ===")
+real_supported = platforms.is_supported
+platforms.is_supported = lambda key=None: False
+try:
+    told = harness.recorder()
+    sup = fresh()
+    sup.tick(now=3400)
+    print(f"  {told.notifications}")
+    assert not sup.ready
+    assert told.notifications, "a silent boot failure is how we got here"
+    said = len(told.notifications)
+    # The same reason again, ten minutes later, is not news.
+    sup.tick(now=3400 + supervisor._BOOT_RETRY + 1)
+    print(f"  and again after the retry -> {len(told.notifications)} notice(s)")
+    assert len(told.notifications) == said, "it must not nag every ten minutes"
+finally:
+    platforms.is_supported = real_supported
+
+print()
 print("=== a machine with no build is told once, not every second ===")
 real_supported = platforms.is_supported
 platforms.is_supported = lambda key=None: False
@@ -272,6 +331,83 @@ for key in ("port", "listen_port", "encryption", "proxy_type"):
 print(f"  restart on: {', '.join(engine_settings.AT_STARTUP_ONLY)}")
 S["buffer_size"] = before["buffer_size"]
 S["seed_hours"] = "0"
+
+print()
+print("=== what an earlier session left behind is let go of at startup ===")
+# The engine writes a resume file per torrent and reloads every one of them
+# when it starts, so anything a crash or a failed play left behind would
+# come back for ever - holding a download slot the next episode needs.
+sup = fresh()
+FakeApi.holding = [{"info_hash": "aa11"}, {"info_hash": "bb22"}]
+sup.tick(now=7000)
+print(f"  let go of: {FakeApi.removed}")
+assert sup.ready
+assert [h for h, _ in FakeApi.removed] == ["aa11", "bb22"]
+assert all(delete for _, delete in FakeApi.removed), (
+    "with files not being kept, the data goes too")
+
+# Unless the viewer asked to keep what was downloaded.
+sup = fresh({"keep_files": "true"})
+FakeApi.holding = [{"info_hash": "cc33"}]
+sup.tick(now=7100)
+print(f"  with keep_files on: {FakeApi.removed}")
+assert FakeApi.removed == [("cc33", False)], (
+    "kept files must not be deleted by the sweep")
+
+print()
+print("=== where files are kept is picked, not typed ===")
+from lib import actions  # noqa: E402
+
+fresh()
+picked = harness.dialog()
+told = harness.recorder()
+
+picked.select_answers = [0]
+actions._storage()
+print(f"  default -> {engine_settings.get('download_path')!r} "
+      f"({engine_settings.get('storage_display')})")
+assert engine_settings.get("download_path") == "", (
+    "the default has to be the empty answer, so it follows the downloads")
+
+picked.select_answers = [1]
+actions._storage()
+print(f"  its own folder -> {engine_settings.get('storage_display')}")
+assert engine_settings.get("download_path") == engine_settings.own_downloads()
+
+picked.select_answers = [2]
+picked.browse_answers = ["E:/torrents"]
+actions._storage()
+print(f"  a folder of their own -> {engine_settings.get('download_path')}")
+assert engine_settings.get("download_path") == "E:/torrents"
+
+# Nothing is moved and nothing is deleted: only the setting changes.
+picked.select_answers = [-1]
+actions._storage()
+assert engine_settings.get("download_path") == "E:/torrents", (
+    "a cancelled pick has to leave the old folder alone")
+print("  cancelling changes nothing  OK")
+
+# And the engine is never moved out from under a torrent it has open.
+class _Holding:
+    def __init__(self, port, **kwargs):
+        pass
+
+    def torrents(self):
+        return [{"info_hash": "a1"}, {"info_hash": "b2"}]
+
+real_api, actions.Api = actions.Api, _Holding
+told = harness.recorder()
+try:
+    bridge.publish(bridge.READY, PORT)
+    picked.select_answers = [0]
+    actions._storage()
+    print(f"  two torrents open -> {told.notifications}")
+    assert engine_settings.get("download_path") == "E:/torrents", (
+        "it must not move while the engine is reading")
+    assert any("2 torrents" in message for message, _ in told.notifications)
+finally:
+    actions.Api = real_api
+engine_settings.put("download_path", "")
 
 print()
 print("all assertions passed")

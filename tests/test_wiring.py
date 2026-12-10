@@ -279,6 +279,14 @@ for row in SERVICE_XML.iter("setting"):
 assert not missing, missing
 print(f"  its RunScript targets exist: {not missing}")
 
+# And the word each button passes is one the script actually answers to.
+_actions = (harness.SERVICE / "lib" / "actions.py").read_text(encoding="utf-8")
+asked = [arg for row in SERVICE_XML.iter("setting")
+         for arg in re.findall(r"actions\.py,(\w+)\)", row.get("action") or "")]
+unhandled = [arg for arg in asked if f'"{arg}"' not in _actions]
+print(f"  buttons: {asked}")
+assert not unhandled, unhandled
+
 # Every setting it offers is one its own code reads.
 _service_src = "\n".join(f.read_text(encoding="utf-8")
                          for f in (harness.SERVICE / "lib").glob("*.py"))

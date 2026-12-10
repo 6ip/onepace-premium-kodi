@@ -2,10 +2,15 @@
 import os
 
 import xbmcaddon
+import xbmcvfs
 
 from . import install, paths
 
 DEFAULT_PORT = 65226
+# Whose downloads folder ours sits beside, unless told otherwise.
+VIDEO_ADDON = "plugin.video.onepacepremium"
+# A dot, so the add-on's own folder walkers step around it wherever it is.
+CACHE_DIR = ".p2p"
 
 # Kilobytes a second, by the order of the upload_limit option list.
 _UPLOAD = (0, 64, 256, 1024, 4096)
@@ -59,11 +64,41 @@ def idle_minutes():
     return max(1, number("idle_minutes", 10))
 
 
+def own_downloads():
+    """Our own folder, for whoever would rather not share the library drive."""
+    return os.path.join(paths.state_dir(), "downloads")
+
+
+def video_downloads():
+    """Where the video add-on keeps its downloads, or "" if it is not there."""
+    try:
+        chosen = xbmcaddon.Addon(VIDEO_ADDON).getSetting("download_folder")
+    except Exception:
+        return ""
+    return xbmcvfs.translatePath(chosen) if chosen else ""
+
+
+def _tidy(path):
+    return (path or "").replace("\\", "/").rstrip("/")
+
+
+def cache_dir_in(picked):
+    """A folder to keep files in, kept out of the library's own tree."""
+    downloads = _tidy(video_downloads())
+    here = _tidy(picked)
+    if downloads and (here == downloads or here.startswith(downloads + "/")):
+        return os.path.join(picked, CACHE_DIR)
+    return picked
+
+
 def download_path():
     chosen = get("download_path")
     if chosen:
         return chosen
-    return os.path.join(paths.state_dir(), "downloads")
+    beside = video_downloads()
+    if beside:
+        return os.path.join(beside, CACHE_DIR)
+    return own_downloads()
 
 
 def _choice(key, table, default_index=0):
@@ -79,6 +114,11 @@ def peer_name():
 
 def keep_files():
     return flag("keep_files", False)
+
+
+def boot_notice():
+    # On by default: a start with Kodi has nothing else to report itself by.
+    return flag("boot_notice", True)
 
 
 # The engine copies only some settings into its live session; the rest are
@@ -110,11 +150,12 @@ def engine_settings():
         "encryption_policy": number("encryption", 0),
         "user_agent": peer_name(),
         "piece_wait_timeout": max(10, number("piece_wait", 120)),
-        # The engine reads a plain 0 as "use my own generous defaults", so
-        # not seeding has to be said as the smallest limit there is.
-        "share_ratio_limit": ratio if ratio > 0 else 1,
-        "seed_time_limit": hours * 3600 if hours > 0 else 1,
-        "seed_time_ratio_limit": 1 if (ratio <= 0 and hours <= 0) else 0,
+        # Nothing smaller than what the viewer asked for: the engine calls a
+        # torrent with no file chosen yet complete, so a one-second limit
+        # paused every torrent a second after it was added.
+        "share_ratio_limit": max(0, ratio),
+        "seed_time_limit": max(0, hours) * 3600,
+        "seed_time_ratio_limit": 0,
         # The engine would otherwise run three torrents at once and queue
         # the fourth, which looks exactly like an episode that never buffers.
         "active_downloads_limit": 10,

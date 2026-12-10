@@ -264,15 +264,17 @@ def _rate(per_second):
     return f"{per_second / (1024 * 1024):.1f} MB/s"
 
 
-def _peers_line(torrent):
+def _peers_line(torrent, seconds=None):
     """What the swarm looks like right now, in one line."""
+    waited = f"{int(seconds)}s" if seconds is not None else ""
     if torrent is None:
-        return "Contacting the engine"
+        return "  ·  ".join(x for x in ("Contacting the engine", waited) if x)
     if not torrent.get("has_metadata", True):
-        return "Looking for peers"
-    return "{}  ·  {} seeds  ·  {} peers".format(
-        _rate(torrent.get("download_rate") or 0),
-        torrent.get("seeders") or 0, torrent.get("peers") or 0)
+        return "  ·  ".join(x for x in ("Looking for peers", waited) if x)
+    return "  ·  ".join(x for x in (
+        waited, _rate(torrent.get("download_rate") or 0),
+        f"{torrent.get('seeders') or 0} seeds",
+        f"{torrent.get('peers') or 0} peers") if x)
 
 
 def _name_in(magnet):
@@ -292,16 +294,33 @@ def _json(opened, url, timeout=10):
 class _Wait:
     """A bounded wait on the engine, narrated if there is a dialog for it."""
 
-    def __init__(self, opened, base, info_hash, dialog=None):
+    def __init__(self, opened, base, info_hash, dialog=None, began=None):
         self.opened, self.base, self.hash = opened, base, info_hash
         self.dialog = dialog
         self.monitor = xbmc.Monitor()
         self.torrent = None
+        self.began = began or time.time()
+        self.stages = []
+        self.first_peer = None
+
+    def since(self):
+        return time.time() - self.began
+
+    def mark(self, stage):
+        self.stages.append(f"{stage} {self.since():.1f}s")
+
+    def summary(self):
+        """Where the time went, so one engine can be compared with another."""
+        parts = list(self.stages)
+        if self.first_peer is not None:
+            parts.append(f"first peer {self.first_peer:.1f}s")
+        return ", ".join(parts + [_peers_line(self.torrent)])
 
     def say(self, percent, label):
         if self.dialog:
-            self.dialog.update(max(0, min(percent, 100)),
-                               f"{label}\n{_peers_line(self.torrent)}")
+            self.dialog.update(
+                max(0, min(percent, 100)),
+                f"{label}\n{_peers_line(self.torrent, self.since())}")
 
     def until(self, ready, label, seconds):
         """Polls once a second until ready() says so, or we run out."""
@@ -312,6 +331,10 @@ class _Wait:
                 return False
             self.torrent = _json(
                 self.opened, f"{self.base}/torrents/{self.hash}/status")
+            if self.first_peer is None and self.torrent and (
+                    (self.torrent.get("peers") or 0)
+                    or (self.torrent.get("seeders") or 0)):
+                self.first_peer = self.since()
             percent, done = ready()
             self.say(percent, label)
             if done:
@@ -381,8 +404,11 @@ def resolve(url, for_download=False):
     if not base:
         return None
 
+    name = _name_in(magnet)
+    began = time.time()
     opened = session()
-    dialog = None
+    dialog, wait = None, None
+    info_hash, served = "", None
     try:
         added = opened.post(
             base + "/add/magnet",
@@ -395,13 +421,15 @@ def resolve(url, for_download=False):
 
         if not for_download:
             dialog = xbmcgui.DialogProgress()
-            dialog.create(ADDON_NAME, _name_in(magnet))
-        wait = _Wait(opened, base, info_hash, dialog)
+            dialog.create(ADDON_NAME, name)
+        wait = _Wait(opened, base, info_hash, dialog, began)
+        wait.mark("added")
 
         # A magnet carries no file list, so asking for one before the swarm
         # has handed the metadata over is what used to come back empty.
-        if not _await_metadata(wait, _name_in(magnet)):
+        if not _await_metadata(wait, name):
             return None
+        wait.mark("metadata")
 
         listed = opened.get(base + f"/torrents/{info_hash}/files",
                              params={"status": "false"}, timeout=(10, 60))
@@ -414,20 +442,30 @@ def resolve(url, for_download=False):
         opened.put(
             base + f"/torrents/{info_hash}/files/{chosen['id']}/download",
             params={"buffer": "false" if for_download else "true"}, timeout=20)
+        # A torrent with no file chosen yet looks complete to the engine,
+        # which pauses it, and a paused torrent downloads nothing at all.
+        opened.put(base + f"/torrents/{info_hash}/resume", timeout=20)
 
         if not for_download:
             label = chosen.get("name") or chosen.get("path") or "Torrent"
             if not _await_buffer(wait, chosen["id"], label):
                 return None
+            wait.mark("buffer")
+        served = f"{base}/torrents/{info_hash}/files/{chosen['id']}/serve"
     except Exception as exc:
         log(f"[p2p] could not resolve the torrent: {exc}")
         return None
     finally:
         if dialog is not None:
             dialog.close()
+        if wait is not None:
+            log(f"[p2p] {name}: {wait.summary()}")
         opened.close()
+        # Nothing is going to read it, and a torrent left behind comes back
+        # on every engine start from the resume file it leaves on disk.
+        if info_hash and served is None:
+            release(info_hash)
 
-    served = f"{base}/torrents/{info_hash}/files/{chosen['id']}/serve"
     log(f"[p2p] serving {chosen.get('name') or chosen.get('path')} from {served}")
     return served
 

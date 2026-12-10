@@ -21,11 +21,12 @@ def setup(settings=None, handle="1", query="?", with_service=False):
     return store
 
 
-def setup_service(settings=None):
+def setup_service(settings=None, with_addon=False):
     """The same, for the P2P service add-on rather than the video one."""
     import kodistub
+    extra = {"plugin.video.onepacepremium": ADDON} if with_addon else None
     return kodistub.install(SERVICE, FIXTURES, settings,
-                            addon_id="service.onepace.p2p")
+                            addon_id="service.onepace.p2p", roots=extra)
 
 
 def meta(name):

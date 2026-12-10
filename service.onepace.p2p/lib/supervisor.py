@@ -30,6 +30,7 @@ class Supervisor:
         self._idle_since = None
         self._failed = ""
         self._retry_after = 0
+        self._announce_it = False
 
     # -- installing ------------------------------------------------------
 
@@ -89,6 +90,15 @@ class Supervisor:
 
     # -- running ---------------------------------------------------------
 
+    def _announce(self, message, failed=False):
+        """A word at startup, silent: nobody asked for a sound at boot."""
+        if not settings.boot_notice():
+            return
+        xbmcgui.Dialog().notification(
+            _ADDON_NAME, message,
+            xbmcgui.NOTIFICATION_WARNING if failed else xbmcgui.NOTIFICATION_INFO,
+            5000, False)
+
     def _await_ready(self, api):
         deadline = time.time() + _READY_TIMEOUT
         while time.time() < deadline:
@@ -104,6 +114,9 @@ class Supervisor:
             return True
         port = settings.api_port()
         bridge.publish(bridge.STARTING, port)
+        # Only a start with Kodi speaks up: one a play asked for is already
+        # narrated by the progress dialog in front of the viewer.
+        self._announce_it = quiet
         try:
             library = self.install_engine(quiet=quiet)
         except install.InstallError as exc:
@@ -135,9 +148,35 @@ class Supervisor:
         self._failed, self._retry_after = "", 0
         # Nothing is pushed here: it came up on the settings file we just
         # wrote, and a push at this moment is one more thing to go wrong.
+        # Before anyone is told it is up: its resume files bring back every
+        # torrent an earlier session left behind, and a play that got in
+        # first would have its own torrent swept away with them.
+        self.sweep()
         bridge.publish(bridge.READY, port)
         log(f"engine ready on 127.0.0.1:{port}")
+        if quiet:
+            self._announce(f"Ready on port {port}")
         return True
+
+    def sweep(self):
+        """Whatever it reloaded at startup: nothing can be reading that yet."""
+        if not self._api:
+            return
+        keep = settings.keep_files()
+        try:
+            held = self._api.torrents() or []
+        except Exception as exc:
+            log(f"could not ask what it is holding: {exc}", xbmc.LOGWARNING)
+            return
+        for entry in held:
+            info_hash = entry.get("info_hash") if isinstance(entry, dict) else ""
+            if not info_hash:
+                continue
+            try:
+                self._api.remove(info_hash, delete=not keep)
+                log(f"let go of {info_hash}, left behind by an earlier session")
+            except Exception as exc:
+                log(f"could not let go of {info_hash}: {exc}", xbmc.LOGWARNING)
 
     def push_settings(self):
         """Tells a running engine what our settings say."""
@@ -157,10 +196,16 @@ class Supervisor:
         bridge.publish(bridge.OFF)
 
     def _fail(self, detail):
+        # The same reason again, ten minutes later, is not news.
+        fresh = detail != self._failed
         self._failed = detail
         self._engine, self._api = None, None
         bridge.publish(bridge.FAILED, 0, detail)
         log(detail, xbmc.LOGERROR)
+        # A boot failure has nowhere else to show itself, and used to be
+        # noticed only as an episode that would not play hours later.
+        if self._announce_it and fresh:
+            self._announce(detail, failed=True)
         return False
 
     @property

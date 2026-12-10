@@ -1,4 +1,5 @@
 """Torrent streams: held as magnets in a list, turned into URLs on play."""
+import re
 import sys
 import time
 import types
@@ -135,6 +136,10 @@ engine()
 url = p2p.resolve(held)
 print(f"  -> {url}")
 assert url == "http://127.0.0.1:65226/torrents/A1B2C3/files/2/serve", url
+# The engine pauses a torrent it reads as complete, which one with no file
+# chosen yet is, and a paused torrent downloads nothing.
+assert ("put", "http://127.0.0.1:65226/torrents/A1B2C3/resume", None) in \
+    FakeSession.calls, FakeSession.calls
 asked = HOME.getProperty("onepace.p2p.want")
 print(f"  the service was asked to bring the engine up: {bool(asked)}")
 assert asked, "the service only starts the engine when something wants it"
@@ -235,6 +240,24 @@ assert any("extras.mkv" in line for line in said), said
 assert any("8 seeds" in line and "23 peers" in line for line in said), said
 assert any("2.5 MB/s" in line for line in said), said
 assert ("close",) in REC.progress, "the dialog has to be closed again"
+# How long it has been going, which is the whole question when a start
+# feels slow and there is nothing to compare it against.
+assert any(re.search(r"\b\d+s\b", line) for line in said), said
+
+print()
+print("=== and the stages are timed, so a slow start can be compared ===")
+engine()
+wait = p2p._Wait(FakeSession(), "http://127.0.0.1:65226", "A1B2C3",
+                 began=time.time() - 4)
+wait.mark("added")
+wait.torrent = {"has_metadata": True, "seeders": 8, "peers": 23,
+                "download_rate": 2_621_440}
+wait.first_peer = 1.5
+wait.mark("metadata")
+line = wait.summary()
+print(f"  {line}")
+for piece in ("added", "metadata", "first peer", "8 seeds"):
+    assert piece in line, line
 
 print()
 print("=== before the metadata lands, it says so instead of lying ===")
@@ -266,6 +289,10 @@ assert url is None, "without a file list there is nothing to play"
 assert not any(c[0] == "get" and c[1].endswith("/files")
                for c in FakeSession.calls), (
     "it asked for the files anyway")
+# And it is handed back: one left behind returns on every engine start from
+# the resume file it writes, and holds a download slot while it is there.
+print(f"  handed back: {FakeSession.deleted}")
+assert FakeSession.deleted, "a torrent nothing will read was left with the engine"
 
 print()
 print("=== a buffer that reports 100% with nothing behind it is not ready ===")
@@ -293,6 +320,7 @@ url = p2p.resolve(held)
 print(f"  -> {url!r}")
 assert url is None, "cancelling has to come back as nothing"
 assert ("close",) in REC.progress, "a cancelled dialog is still closed"
+assert FakeSession.deleted, "a cancelled torrent was left with the engine"
 
 print()
 print("=== a download is never held up by a buffer dialog ===")
