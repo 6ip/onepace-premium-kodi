@@ -1,13 +1,13 @@
 <settings>
-    <category label="One Pace Addon">
+    <category label="General">
         <setting type="lsep" label="About" />
         <setting label="What's New" id="show_changelog" type="action" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=show_changelog)" />
         <setting type="sep" />
         <setting type="lsep" label="Connection" />
         <setting label="Server URL" id="base_url" type="text" default="https://onepace.e6ip.com" />
         <setting label="Stremio API Prefix" id="stremio_api_prefix" type="text" default="" visible="false" />
-        <setting label="Configuration" id="secret_string" type="text" default="" />
-        <setting label="Configure / Reconfigure" id="configure_secret" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,configure_account)" />
+        <setting label="Account Configuration" id="secret_string" type="text" default="" />
+        <setting label="Configure Account" id="configure_secret" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,configure_account)" />
     </category>
     <category label="Playback">
         <setting type="lsep" label="Stream Selection" />
@@ -16,38 +16,23 @@
         <setting id="preferred_service" type="text" default="" visible="false" />
         <setting label="Preferred Version" id="preferred_version" type="enum" default="0" values="Always ask|Standard|Extended" />
         <setting type="sep" />
-        <setting type="lsep" label="Watched" />
+        <setting type="lsep" label="Playback Progress" />
         <setting label="Mark Watched At (%)" id="watched_threshold" type="slider" default="85" range="50,5,100" option="int" />
         <setting type="sep" />
-        <setting type="lsep" label="Next Episode" />
+        <setting type="lsep" label="Autoplay" />
         <setting label="Play Next Episode" id="autoplay_next" type="bool" default="false" />
         <setting label="Show Card Before End (secs)" id="autoplay_prompt_secs" type="slider" default="20" range="5,5,300" option="int" subsetting="true" enable="eq(-1,true)" />
         <setting label="Continue To Next Season" id="autoplay_next_season" type="bool" default="true" subsetting="true" enable="eq(-2,true)" />
         <setting label="Ask If Still Watching After" id="autoplay_still_watching" type="slider" default="3" range="0,1,10" option="int" subsetting="true" enable="eq(-3,true)" />
         <setting label="Lift Card Over Player Controls" id="autoplay_card_lift" type="slider" default="100" range="0,20,240" option="int" subsetting="true" enable="eq(-4,true)" />
     </category>
-    <category label="Torrent (P2P)">
-        <setting type="lsep" label="Peer-To-Peer" />
-        <setting label="Play Torrents" id="p2p_enabled" type="bool" default="true" />
-        <setting type="sep" />
-        <setting type="lsep" label="Engine" />
-        <setting label="Engine Settings" id="open_p2p_settings" type="action" enable="eq(-3,true)" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/open_engine.py)" />
-        <setting label="Engine On Another Device (optional)" id="p2p_engine_url" type="text" default="" enable="eq(-4,true)" />
-        <setting type="lsep" label="Leave empty unless the engine runs on a NAS or another box" />
-        <setting type="sep" />
-        <setting type="lsep" label="Elementum" />
-        <setting label="Check Availability" id="setup_elementum" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/setup_elementum.py)" />
-        <setting label="Direct Playback (experimental)" id="elementum_direct" type="bool" default="false" />
-        <setting id="p2p_ack" type="bool" default="false" visible="false" />
-    </category>
     <category label="Lists">
-        <setting type="lsep" label="My Lists" />
+        <setting type="lsep" label="Continue Watching" />
         <setting label="Merge Into Continue Watching" id="continue_watching" type="bool" default="false" />
         <setting type="sep" />
         <setting type="lsep" label="Episodes" />
         <setting label="Episode Title Format" id="episode_title_format" type="enum" default="0" values="1x01. Title|Title" />
         <setting label="Hide Watched Episodes" id="hide_watched" type="bool" default="false" />
-        <setting label="Use Episode Thumbnail As Background" id="thumb_fanart" type="bool" default="false" />
         <setting type="sep" />
         <setting type="lsep" label="Seasons" />
         <setting label="Show Specials" id="show_specials" type="bool" default="true" />
@@ -55,6 +40,7 @@
         <setting label="Show Seasons As" id="season_labels" type="enum" default="0" values="Season number|Arc name|Both" />
         <setting type="sep" />
         <setting type="lsep" label="Appearance" />
+        <setting label="Use Episode Thumbnail As Background" id="thumb_fanart" type="bool" default="false" />
         <setting label="Show Name Colour" id="choose_highlight_color" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,choose_highlight_color)" />
         <setting label="Showing" id="highlight_color_display" type="text" default="Cyan" enable="false" subsetting="true" />
         <setting id="highlight_color" type="text" default="ff00d4ff" visible="false" />
@@ -63,60 +49,73 @@
         <setting id="background_image" type="text" default="" visible="false" />
     </category>
     <category label="Subtitles">
+        <setting type="lsep" label="External Subtitles" />
         <setting label="Enable External Subtitles" id="subs_enabled" type="bool" default="true" />
         <setting label="Subtitle Languages" id="choose_sub_langs" type="action" enable="eq(-1,true)" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,choose_sub_langs)" />
         <setting label="Showing" id="sub_langs_display" type="text" default="All languages" enable="false" subsetting="true" />
         <setting id="sub_langs" type="text" default="" visible="false" />
     </category>
+    <category label="Torrent (P2P)">
+        <setting label="Play Torrents" id="p2p_enabled" type="bool" default="true" />
+        <setting type="sep" />
+        <setting type="lsep" label="Engine" />
+        <setting label="Configure Engine" id="open_p2p_settings" type="action" enable="eq(-3,true)" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/open_engine.py)" />
+        <setting label="Remote Engine URL (optional)" id="p2p_engine_url" type="text" default="" enable="eq(-4,true)" />
+        <setting type="lsep" label="Leave empty unless the engine runs on a NAS or another box" />
+        <setting type="sep" />
+        <setting type="lsep" label="Elementum" />
+        <setting label="Check Elementum Availability" id="setup_elementum" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/setup_elementum.py)" />
+        <setting label="Direct Playback (experimental)" id="elementum_direct" type="bool" default="false" />
+        <setting id="p2p_ack" type="bool" default="false" visible="false" />
+    </category>
     <category label="Downloads">
         <setting label="Enable Downloads" id="downloads_enabled" type="bool" default="false" />
         <setting type="sep" />
-        <setting type="lsep" label="Where They Go" />
+        <setting type="lsep" label="Download Location" />
         <setting label="Download Folder" id="choose_download_folder" type="action" enable="eq(-3,true)" option="close" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,choose_download_folder)" />
         <setting label="Showing" id="download_folder_display" type="text" default="Default" enable="false" subsetting="true" />
         <setting id="download_folder" type="text" default="special://profile/addon_data/plugin.video.onepacepremium/downloads/" visible="false" />
-        <setting label="Move Existing Downloads" id="move_downloads" type="action" enable="eq(-6,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=move_downloads)" />
-        <setting label="Rescan Download Folder" id="rescan_downloads" type="action" enable="eq(-7,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=rescan_downloads)" />
+        <setting label="Browse Folder With" id="browse_with" type="enum" default="0" values="Automatic|Kodi|File Manager" enable="eq(-6,true)" />
         <setting type="sep" />
-        <setting type="lsep" label="In the Lists" />
-        <setting label="Mark Downloaded Episodes" id="download_marker" type="bool" default="true" enable="eq(-10,true)" />
-        <setting label="Play the Downloaded Copy" id="prefer_downloads" type="bool" default="true" enable="eq(-11,true)" />
+        <setting type="lsep" label="Playback &amp; Lists" />
+        <setting label="Mark Downloaded Episodes" id="download_marker" type="bool" default="true" enable="eq(-9,true)" />
+        <setting label="Play the Downloaded Copy" id="prefer_downloads" type="bool" default="true" enable="eq(-10,true)" />
         <setting type="sep" />
-        <setting type="lsep" label="Updates" />
-        <setting label="Check for Updates" id="check_updates" type="action" enable="eq(-14,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=check_updates)" />
+        <setting type="lsep" label="File Management" />
+        <setting label="Move Existing Downloads" id="move_downloads" type="action" enable="eq(-13,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=move_downloads)" />
+        <setting label="Rescan Download Folder" id="rescan_downloads" type="action" enable="eq(-14,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=rescan_downloads)" />
+        <setting label="Import from a Folder" id="import_folder" type="action" enable="eq(-15,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=import_folder)" />
+        <setting label="Fetch Missing Artwork" id="fetch_artwork" type="action" enable="eq(-16,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=fetch_artwork)" />
+        <setting type="sep" />
+        <setting type="lsep" label="Download Performance" />
+        <setting label="Downloads At Once" id="download_lanes" type="slider" default="1" range="1,1,4" option="int" enable="eq(-19,true)" />
+        <setting type="lsep" label="More than one splits your connection, and a season still goes one by one" />
+        <setting type="sep" />
+        <setting type="lsep" label="Maintenance" />
+        <setting label="Check for Updates" id="check_updates" type="action" enable="eq(-23,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=check_updates)" />
         <setting type="sep" />
         <setting type="lsep" label="History" />
-        <setting label="Last Download Summary" id="show_download_report" type="action" enable="eq(-17,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=show_download_report)" />
-        <setting type="sep" />
-        <setting type="lsep" label="Import" />
-        <setting label="Import from a Folder" id="import_folder" type="action" enable="eq(-20,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=import_folder)" />
-        <setting label="Fetch Missing Artwork" id="fetch_artwork" type="action" enable="eq(-21,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=fetch_artwork)" />
-        <setting type="sep" />
-        <setting type="lsep" label="Opening Folders" />
-        <setting label="Browse Folder With" id="browse_with" type="enum" default="0" values="Automatic|Kodi|File Manager" enable="eq(-24,true)" />
-        <setting type="sep" />
-        <setting type="lsep" label="How Many At Once" />
-        <setting label="Downloads At Once" id="download_lanes" type="slider" default="1" range="1,1,4" option="int" enable="eq(-27,true)" />
-        <setting type="lsep" label="More than one splits your connection, and a season still goes one by one" />
+        <setting label="Last Download Summary" id="show_download_report" type="action" enable="eq(-26,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=show_download_report)" />
     </category>
     <category label="Tools">
-        <setting type="lsep" label="Backup" />
+        <setting type="lsep" label="Backup &amp; Restore" />
         <setting label="Export Backup" id="export_settings" type="action" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=export_settings)" />
         <setting label="Restore Backup" id="import_settings" type="action" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=import_settings)" />
         <setting type="sep" />
         <setting type="lsep" label="Cache" />
         <setting label="Clear API Cache" id="clear_cache" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,clear_cache)" />
         <setting label="Clear Subtitle Cache" id="clear_subs_cache" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,clear_subs_cache)" />
+        <setting type="sep" />
+        <setting type="lsep" label="Playback Data" />
         <setting label="Clear Bookmarks" id="clear_bookmarks" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,clear_bookmarks)" />
         <setting label="Clear Watched History" id="clear_watched" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,clear_watched)" />
         <setting type="sep" />
-        <setting type="lsep" label="Reuse Language Invoker" />
+        <setting type="lsep" label="Advanced" />
         <setting label="Current Status" id="invoker_display" type="text" default="Off" enable="false" />
-        <setting label="Change This" id="choose_invoker" type="action" option="close" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=choose_invoker)" />
+        <setting label="Configure Language Invoker" id="choose_invoker" type="action" option="close" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=choose_invoker)" />
         <setting id="invoker_reuse" type="text" default="false" visible="false" />
         <setting id="invoker_asked" type="text" default="false" visible="false" />
         <setting type="sep" />
-        <setting type="lsep" label="Advanced" />
         <setting label="Menu Caching" id="menu_cache" type="bool" default="true" />
         <setting label="Debug Logging" id="debug_logging" type="bool" default="false" />
         <setting id="last_seen_version" type="text" default="" visible="false" />

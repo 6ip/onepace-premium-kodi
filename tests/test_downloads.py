@@ -846,7 +846,21 @@ import xml.etree.ElementTree as _ETree
 _art_row = next(x for x in _ETree.parse(harness.ADDON / "resources" / "settings.xml")
                 .getroot().iter("setting") if x.get("id") == "fetch_artwork")
 assert "fetch_artwork" in _art_row.get("action", ""), _art_row.get("action")
-assert _art_row.get("enable") == "eq(-21,true)", _art_row.get("enable")
+_dl_rows = list(next(c for c in _ETree.parse(
+    harness.ADDON / "resources" / "settings.xml").getroot().iter("category")
+    if c.get("label") == "Downloads"))
+
+
+def _follows(setting_id):
+    """What greys this row out. Resolved, not spelled out: the offset counts
+    every row above it, so rearranging the tab changes the number without
+    changing what it means."""
+    at = [r.get("id") for r in _dl_rows].index(setting_id)
+    rule = _dl_rows[at].get("enable") or ""
+    return _dl_rows[at - int(rule[4:rule.index(",")])].get("id")
+
+
+assert _follows("fetch_artwork") == "downloads_enabled", _follows("fetch_artwork")
 _fetch_src = SRC[SRC.index("def fetch_artwork("):SRC.index("# A public repo")]
 assert "download_queue.busy()" in _fetch_src, "it would fight a transfer for the disk"
 assert "write_report(" in _fetch_src, "the summary would vanish with the dialog"
@@ -1504,10 +1518,10 @@ assert "Addon.OpenSettings" in chooser, "the viewer would be left outside Settin
 assert chooser.index("_settled()") < chooser.index("_save_settings("),     "the value could land in a window that is still closing"
 assert '"download_folder_display"' in chooser, "the Showing row would go stale"
 print("  Default or Custom, and the stored path is never typed by hand  OK")
-from lib import utils
-_front = next(c for c in _root.iter("category") if c.get("label") == utils.ADDON_NAME)
+# The first tab, whatever it is called: Kodi always reopens Settings on it.
+_front = _root.find("category")
 _groups = [x.get("label") for x in _front if x.get("type") == "lsep"]
-print(f"  front page groups: {_groups}")
+print(f"  front page is {_front.get('label')!r}, groups: {_groups}")
 assert _groups == ["About", "Connection"], _groups
 
 print()
@@ -1912,7 +1926,7 @@ _pick = next(x for x in _ETree.parse(harness.ADDON / "resources" / "settings.xml
              .getroot().iter("setting") if x.get("id") == "browse_with")
 assert _pick.get("values") == "Automatic|Kodi|File Manager", _pick.get("values")
 assert _pick.get("default") == "0", "it would not start on Automatic"
-assert _pick.get("enable") == "eq(-24,true)", _pick.get("enable")
+assert _follows("browse_with") == "downloads_enabled", _follows("browse_with")
 assert set(downloads._BROWSE_WITH) == {"0", "1", "2"},     "the code and the row disagree about how many choices there are"
 print("  the row offers three, starting on Automatic  OK")
 

@@ -63,11 +63,11 @@ groups = {c.get("label"): [x.get("label") for x in c if x.get("type") == "lsep"]
           for c in SETTINGS.iter("category")}
 print(f"  Downloads: {groups['Downloads']}")
 print(f"  Tools:     {groups['Tools']}")
-assert groups["Downloads"] == ["Where They Go", "In the Lists", "Updates",
-                               "History", "Import", "Opening Folders",
-                               "How Many At Once",
+assert groups["Downloads"] == ["Download Location", "Playback & Lists",
+                               "File Management", "Download Performance",
                                "More than one splits your connection, and a "
-                               "season still goes one by one"]
+                               "season still goes one by one",
+                               "Maintenance", "History"]
 rows = list(next(c for c in SETTINGS.iter("category") if c.get("label") == "Downloads"))
 actions = [r.get("id") for r in rows if r.get("type") == "action"]
 print(f"  Downloads actions: {actions}")
@@ -75,9 +75,14 @@ assert "rescan_downloads" in actions, "no way back after a reinstall"
 # Import points somewhere else entirely, so it does not belong under the
 # heading that describes our own download folder.
 assert "import_folder" in actions, "no way to adopt a folder of your own"
-assert groups["Downloads"].index("Import") > groups["Downloads"].index("Where They Go")
-assert groups["Tools"] == ["Backup", "Cache", "Reuse Language Invoker",
+assert groups["Downloads"].index("File Management") >     groups["Downloads"].index("Download Location")
+assert groups["Tools"] == ["Backup & Restore", "Cache", "Playback Data",
                            "Advanced"]
+# A master switch reads as the switch for the whole tab, not for one group.
+for tab in ("Downloads", "Torrent (P2P)"):
+    first = list(next(c for c in SETTINGS.iter("category")
+                      if c.get("label") == tab))[0]
+    assert first.get("type") == "bool", f"{tab} opens with a heading, not its switch"
 
 # Every row in the Downloads tab greys out with the feature turned off.
 rows = list(next(c for c in SETTINGS.iter("category") if c.get("label") == "Downloads"))
