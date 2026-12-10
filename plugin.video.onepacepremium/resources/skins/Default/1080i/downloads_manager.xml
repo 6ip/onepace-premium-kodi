@@ -300,6 +300,7 @@
                         <textcolor>FF888899</textcolor>
                         <aligny>center</aligny>
                         <label>$INFO[ListItem.Property(detail)]</label>
+                        <visible>!String.IsEqual(ListItem.Property(kind),running)</visible>
                     </control>
                     <control type="label">
                         <left>868</left><top>3</top>
@@ -310,132 +311,528 @@
                         <aligny>center</aligny>
                         <label>$INFO[ListItem.Property(status)]</label>
                     </control>
-                    <!-- This row's own progress: no average can be true for two -->
+                    <!-- This row's own progress, read live from its lane -->
                     <control type="image">
                         <left>24</left><top>61</top>
                         <width>1072</width><height>3</height>
                         <texture colordiffuse="1AFFFFFF">../media/white.png</texture>
-                        <visible>String.IsEqual(ListItem.Property(kind),running)</visible>
+                        <visible>String.IsEqual(ListItem.Property(kind),running) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="label">
+                        <left>24</left><top>33</top>
+                        <width>820</width><height>30</height>
+                        <font>font12</font>
+                        <textcolor>FF888899</textcolor>
+                        <aligny>center</aligny>
+                        <label>$INFO[Window(Home).Property(pp.dl.1.detail)]</label>
+                        <visible>String.IsEqual(ListItem.Property(slot),1)</visible>
                     </control>
                     <control type="image">
                         <left>24</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),5) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>78</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),10)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),10) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>131</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),15)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),15) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>185</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),20)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),20) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>238</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),25)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),25) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>292</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),30)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),30) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>346</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),35)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),35) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>399</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),40)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),40) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>453</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),45)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),45) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>506</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),50)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),50) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>560</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),55)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),55) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>614</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),60)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),60) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>667</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),65)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),65) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>721</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),70)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),70) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>774</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),75)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),75) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>828</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),80)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),80) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>882</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),85)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),85) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>935</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),90)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),90) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>989</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),95) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>1042</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),100)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),100) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="label">
+                        <left>24</left><top>33</top>
+                        <width>820</width><height>30</height>
+                        <font>font12</font>
+                        <textcolor>FF888899</textcolor>
+                        <aligny>center</aligny>
+                        <label>$INFO[Window(Home).Property(pp.dl.2.detail)]</label>
+                        <visible>String.IsEqual(ListItem.Property(slot),2)</visible>
+                    </control>
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),5) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>78</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),10) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>131</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),15) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>185</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),20) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>238</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),25) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>292</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),30) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>346</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),35) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>399</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),40) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>453</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),45) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>506</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),50) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>560</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),55) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>614</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),60) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>667</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),65) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>721</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),70) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>774</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),75) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>828</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),80) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>882</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),85) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>935</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),90) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>989</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),95) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>1042</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),100) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="label">
+                        <left>24</left><top>33</top>
+                        <width>820</width><height>30</height>
+                        <font>font12</font>
+                        <textcolor>FF888899</textcolor>
+                        <aligny>center</aligny>
+                        <label>$INFO[Window(Home).Property(pp.dl.3.detail)]</label>
+                        <visible>String.IsEqual(ListItem.Property(slot),3)</visible>
+                    </control>
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),5) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>78</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),10) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>131</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),15) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>185</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),20) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>238</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),25) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>292</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),30) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>346</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),35) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>399</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),40) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>453</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),45) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>506</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),50) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>560</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),55) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>614</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),60) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>667</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),65) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>721</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),70) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>774</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),75) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>828</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),80) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>882</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),85) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>935</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),90) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>989</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),95) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>1042</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),100) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="label">
+                        <left>24</left><top>33</top>
+                        <width>820</width><height>30</height>
+                        <font>font12</font>
+                        <textcolor>FF888899</textcolor>
+                        <aligny>center</aligny>
+                        <label>$INFO[Window(Home).Property(pp.dl.4.detail)]</label>
+                        <visible>String.IsEqual(ListItem.Property(slot),4)</visible>
+                    </control>
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),5) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>78</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),10) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>131</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),15) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>185</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),20) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>238</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),25) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>292</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),30) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>346</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),35) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>399</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),40) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>453</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),45) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>506</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),50) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>560</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),55) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>614</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),60) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>667</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),65) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>721</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),70) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>774</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),75) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>828</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),80) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>882</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),85) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>935</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),90) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>989</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),95) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>1042</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),100) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                 </itemlayout>
 
@@ -467,6 +864,7 @@
                         <textcolor>FFAAAAAA</textcolor>
                         <aligny>center</aligny>
                         <label>$INFO[ListItem.Property(detail)]</label>
+                        <visible>!String.IsEqual(ListItem.Property(kind),running)</visible>
                     </control>
                     <control type="label">
                         <left>868</left><top>3</top>
@@ -477,132 +875,528 @@
                         <aligny>center</aligny>
                         <label>$INFO[ListItem.Property(status)]</label>
                     </control>
-                    <!-- This row's own progress: no average can be true for two -->
+                    <!-- This row's own progress, read live from its lane -->
                     <control type="image">
                         <left>24</left><top>61</top>
                         <width>1072</width><height>3</height>
                         <texture colordiffuse="1AFFFFFF">../media/white.png</texture>
-                        <visible>String.IsEqual(ListItem.Property(kind),running)</visible>
+                        <visible>String.IsEqual(ListItem.Property(kind),running) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="label">
+                        <left>24</left><top>33</top>
+                        <width>820</width><height>30</height>
+                        <font>font12</font>
+                        <textcolor>FFAAAAAA</textcolor>
+                        <aligny>center</aligny>
+                        <label>$INFO[Window(Home).Property(pp.dl.1.detail)]</label>
+                        <visible>String.IsEqual(ListItem.Property(slot),1)</visible>
                     </control>
                     <control type="image">
                         <left>24</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),5) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>78</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),10)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),10) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>131</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),15)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),15) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>185</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),20)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),20) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>238</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),25)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),25) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>292</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),30)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),30) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>346</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),35)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),35) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>399</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),40)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),40) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>453</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),45)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),45) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>506</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),50)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),50) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>560</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),55)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),55) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>614</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),60)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),60) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>667</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),65)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),65) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>721</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),70)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),70) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>774</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),75)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),75) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>828</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),80)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),80) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>882</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),85)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),85) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>935</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),90)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),90) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>989</left><top>61</top>
                         <width>53</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),95) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                     <control type="image">
                         <left>1042</left><top>61</top>
                         <width>54</width><height>3</height>
                         <texture colordiffuse="FF81A6C6">../media/white.png</texture>
-                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),100)</visible>
+                        <visible>String.IsEqual(ListItem.Property(slot),1) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.1.percent),100) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="label">
+                        <left>24</left><top>33</top>
+                        <width>820</width><height>30</height>
+                        <font>font12</font>
+                        <textcolor>FFAAAAAA</textcolor>
+                        <aligny>center</aligny>
+                        <label>$INFO[Window(Home).Property(pp.dl.2.detail)]</label>
+                        <visible>String.IsEqual(ListItem.Property(slot),2)</visible>
+                    </control>
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),5) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>78</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),10) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>131</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),15) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>185</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),20) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>238</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),25) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>292</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),30) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>346</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),35) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>399</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),40) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>453</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),45) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>506</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),50) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>560</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),55) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>614</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),60) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>667</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),65) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>721</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),70) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>774</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),75) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>828</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),80) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>882</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),85) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>935</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),90) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>989</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),95) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>1042</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),2) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.2.percent),100) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="label">
+                        <left>24</left><top>33</top>
+                        <width>820</width><height>30</height>
+                        <font>font12</font>
+                        <textcolor>FFAAAAAA</textcolor>
+                        <aligny>center</aligny>
+                        <label>$INFO[Window(Home).Property(pp.dl.3.detail)]</label>
+                        <visible>String.IsEqual(ListItem.Property(slot),3)</visible>
+                    </control>
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),5) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>78</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),10) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>131</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),15) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>185</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),20) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>238</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),25) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>292</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),30) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>346</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),35) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>399</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),40) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>453</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),45) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>506</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),50) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>560</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),55) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>614</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),60) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>667</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),65) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>721</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),70) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>774</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),75) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>828</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),80) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>882</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),85) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>935</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),90) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>989</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),95) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>1042</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),3) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.3.percent),100) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="label">
+                        <left>24</left><top>33</top>
+                        <width>820</width><height>30</height>
+                        <font>font12</font>
+                        <textcolor>FFAAAAAA</textcolor>
+                        <aligny>center</aligny>
+                        <label>$INFO[Window(Home).Property(pp.dl.4.detail)]</label>
+                        <visible>String.IsEqual(ListItem.Property(slot),4)</visible>
+                    </control>
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),5) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>78</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),10) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>131</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),15) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>185</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),20) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>238</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),25) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>292</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),30) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>346</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),35) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>399</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),40) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>453</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),45) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>506</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),50) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>560</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),55) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>614</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),60) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>667</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),65) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>721</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),70) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>774</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),75) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>828</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),80) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>882</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),85) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>935</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),90) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>989</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),95) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
+                    </control>
+                    <control type="image">
+                        <left>1042</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(slot),4) + Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.4.percent),100) + Integer.IsGreater(Window(Home).Property(pp.dl.running),1)</visible>
                     </control>
                 </focusedlayout>
             </control>

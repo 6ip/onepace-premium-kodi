@@ -159,6 +159,19 @@ def publish():
     window.setProperty("pp.dl.count", str(len(rows)))
     window.setProperty("pp.dl.live",
                        str(len([r for r in rows if r["kind"] != "failed"])))
+    # The header draws the one transfer itself; past that the rows do, so
+    # the same bar is never on the screen twice.
+    window.setProperty("pp.dl.running", str(len(live)))
+    # A list item's own properties are only ever what python last put there,
+    # and a modal window gets no tick to put anything new. These the skin
+    # reads for itself, so a row moves without being redrawn.
+    for lane in range(1, _MOST_LANES + 1):
+        row = next((r for r in rows
+                    if r["kind"] == "running" and r["slot"] == lane), {})
+        window.setProperty(f"pp.dl.{lane}.name", row.get("name", ""))
+        window.setProperty(f"pp.dl.{lane}.detail", row.get("detail", ""))
+        window.setProperty(f"pp.dl.{lane}.percent",
+                           str(row["pct"]) if row else "")
 
 
 def _wait_key(ticket):
@@ -196,6 +209,20 @@ def _leave(ticket):
     _write(_CANCEL, [x for x in _read(_CANCEL, []) if x != ticket])
 
 
+def _free_lane(others):
+    """The lowest lane nobody holds.
+
+    Held for as long as the transfer runs, rather than counted off the
+    running list: a row the skin is drawing must not change which lane it
+    reads because something ahead of it finished.
+    """
+    taken = {row.get("lane") for row in others}
+    for lane in range(1, _MOST_LANES + 1):
+        if lane not in taken:
+            return lane
+    return _MOST_LANES
+
+
 def _claim(ticket, row, monitor):
     """Take a slot, and make sure we really have it before downloading."""
     # Our own row first: anything the list names has to be readable at once.
@@ -205,7 +232,10 @@ def _claim(ticket, row, monitor):
         held.append(ticket)
         _write(_RUNNING, held)
     monitor.waitForAbort(_SETTLE)
-    if ticket in [r["id"] for r in running()][:lanes()]:
+    live = running()
+    if ticket in [r["id"] for r in live][:lanes()]:
+        row["lane"] = _free_lane([r for r in live if r.get("id") != ticket])
+        _write_run(ticket, row)
         return True
     # Someone else got there first: leave no row and no claim behind.
     _drop_run(ticket)
@@ -283,7 +313,7 @@ def _row_of(row):
         detail = f"{detail}  ·  {line}" if detail else line
     return {"ticket": row.get("id", ""), "name": row.get("label", ""),
             "detail": detail, "pct": pct, "status": "Downloading",
-            "kind": "running"}
+            "kind": "running", "slot": row.get("lane") or 1}
 
 
 def snapshot():
@@ -293,13 +323,14 @@ def snapshot():
         rows.append({"ticket": entry.get("id", ""),
                      "name": entry.get("label", ""),
                      "detail": f"{index} in line" if rows else "",
-                     "pct": 0, "status": "Waiting", "kind": "waiting"})
+                     "pct": 0, "status": "Waiting", "kind": "waiting",
+                     "slot": 0})
     for entry in failed():
         rows.append({"ticket": entry.get("id", ""),
                      "name": entry.get("label", ""),
                      "detail": entry.get("reason", ""), "pct": 0,
                      "status": f"[COLOR {_RED}]Failed[/COLOR]",
-                     "kind": "failed"})
+                     "kind": "failed", "slot": 0})
     return rows
 
 

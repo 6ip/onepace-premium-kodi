@@ -389,6 +389,42 @@ assert after == "20", after
 q.release(a)
 
 print()
+print("=== a row keeps its own lane, so the skin reads the right one ===")
+fresh(lanes=2)
+one = q.acquire("6x05", detail="[RD] One Pace")
+two = q.acquire("6x06", detail="[RD] One Pace")
+lanes_out = {r["ticket"]: r["slot"] for r in q.snapshot()}
+print(f"  handed out: {sorted(lanes_out.values())}")
+assert sorted(lanes_out.values()) == [1, 2], lanes_out
+
+window = q.xbmcgui.Window(q._HOME)
+q._last_beat = (0, -1)
+q.beat(one, 40, "200 MB of 500 MB", 2 * 1024 ** 2)
+q._last_beat = (0, -1)
+q.beat(two, 70, "280 MB of 400 MB", 2 * 1024 ** 2)
+live = [window.getProperty(f"pp.dl.{n}.percent") for n in (1, 2, 3, 4)]
+print(f"  what the skin reads: {live}")
+assert live == ["40", "70", "", ""], live
+assert window.getProperty("pp.dl.running") == "2", "the rows would draw nothing"
+assert "200 MB" in window.getProperty("pp.dl.1.detail")
+# The list is drawn once when the window opens and never again, so the one
+# still going must not start reading the lane the finished one had.
+q.release(one)
+q.publish()
+after = {r["ticket"]: r["slot"] for r in q.snapshot()}
+print(f"  the first lands; the other held lane {after[two]}")
+assert after[two] == lanes_out[two], "the row the list drew now reads the wrong lane"
+assert window.getProperty("pp.dl.1.percent") == "", "a transfer that is over still draws"
+assert window.getProperty("pp.dl.2.percent") == "70", "the survivor's row went blank"
+assert window.getProperty("pp.dl.running") == "1",     "the header draws the only transfer, and the row must not draw it too"
+three = q.acquire("6x07")
+assert [r["slot"] for r in q.snapshot() if r["ticket"] == three] == [1],     "the lane the finished one left was not reused"
+q.release(two)
+q.release(three)
+assert [window.getProperty(f"pp.dl.{n}.percent") for n in (1, 2)] == ["", ""],     "a lane left drawing with nothing downloading"
+print("  it keeps its lane, and the freed one is handed out again  OK")
+
+print()
 print("=== the one background bar goes to whoever started first ===")
 fresh(lanes=2)
 first = q.acquire("1x01")
@@ -513,12 +549,24 @@ steps = skin.count("Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.percent
 assert steps >= 10, f"only {steps} steps, the bar would jump"
 print(f"  the bar is {steps} skin-drawn steps, no control touched from python  OK")
 # Each row draws its own, which is why the header needs no average at all.
-rows = skin.count("Integer.IsGreaterOrEqual(ListItem.Property(percent)")
-assert rows >= 2 * steps, f"{rows} row steps for two layouts of {steps}"
+# Read from the lane, not from the item: a modal window gets no tick to put
+# anything new in a list item, so an item's own percent never moves.
+assert "ListItem.Property(percent)" not in skin,     "a row would show the figure it had when the window opened, and stop there"
 for layout in ("itemlayout", "focusedlayout"):
     part = skin[skin.index(f"<{layout} "):skin.index(f"</{layout}>")]
-    assert "ListItem.Property(percent)" in part, f"{layout} shows no progress"
+    for lane in range(1, q._MOST_LANES + 1):
+        mine = f"String.IsEqual(ListItem.Property(slot),{lane})"
+        lit = part.count(f"{mine} + Integer.IsGreaterOrEqual("
+                         f"Window(Home).Property(pp.dl.{lane}.percent)")
+        # One transfer is drawn by the header, so the row leaves it alone;
+        # past one the header has no figure and every row draws its own.
+        assert part.count(f"pp.dl.{lane}.percent") == part.count(
+            "Integer.IsGreater(Window(Home).Property(pp.dl.running),1)")             // q._MOST_LANES, f"{layout} lane {lane} would draw the bar twice"
+        assert lit == steps, f"{layout} lane {lane}: {lit} steps, not {steps}"
+        assert f"$INFO[Window(Home).Property(pp.dl.{lane}.detail)]" in part,             f"{layout} lane {lane} would show a frozen speed"
+    assert "<visible>!String.IsEqual(ListItem.Property(kind),running)</visible>" in part,         "a running row would show its own frozen detail as well as the live one"
 assert "String.IsEqual(ListItem.Property(kind),running)" in skin,     "a waiting or failed row would carry an empty bar"
+rows = steps * q._MOST_LANES
 # Hidden rather than nought: an empty bar beside "2 downloading" reads as
 # a download that is not moving.
 assert skin.count("!String.IsEmpty(Window(Home).Property(pp.dl.percent))") == 2,     "the header bar and its label stay up with nothing true to show"

@@ -57,6 +57,8 @@ class DownloadsManager(xbmcgui.WindowXMLDialog):
                 "name": row["name"], "detail": row["detail"],
                 "percent": str(row["pct"]), "status": row["status"],
                 "ticket": row["ticket"], "kind": row["kind"],
+                # Which lane's live properties this row reads.
+                "slot": str(row["slot"]),
             })
             items.append(item)
         control.addItems(items)
