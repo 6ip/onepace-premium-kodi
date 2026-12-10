@@ -35,6 +35,7 @@ _ACTIONS = {
     "open_downloads_manager": "downloads_manager:show",
     "download_episode":    "episode_routes:download_episode",
     "download_season":     "episode_routes:download_season",
+    "retry_download":      "episode_routes:retry_download",
     "delete_download":     "downloads:delete",
     "move_downloads":      "downloads:move_downloads",
     "browse_download":     "downloads:browse",

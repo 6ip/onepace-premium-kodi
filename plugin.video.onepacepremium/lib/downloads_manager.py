@@ -1,11 +1,12 @@
 """The Downloads manager: what is transferring, and a way to stop it."""
+import xbmc
 import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
 from . import download_queue
 from .route_common import end_directory
-from .utils import ADDON_ID, log
+from .utils import ADDON_ID, build_url, log
 
 _LIST = 2500
 _CLOSE_BUTTON = 10
@@ -36,7 +37,7 @@ class DownloadsManager(xbmcgui.WindowXMLDialog):
         elif control_id == _CANCEL_ALL:
             self._cancel_all()
         elif control_id == _LIST:
-            self._cancel_selected()
+            self._act_on_selected()
 
     def _sync(self):
         """Catch the list up, but only when the queue is not what we drew."""
@@ -55,7 +56,7 @@ class DownloadsManager(xbmcgui.WindowXMLDialog):
             item.setProperties({
                 "name": row["name"], "detail": row["detail"],
                 "percent": str(row["pct"]), "status": row["status"],
-                "ticket": row["ticket"],
+                "ticket": row["ticket"], "kind": row["kind"],
             })
             items.append(item)
         control.addItems(items)
@@ -66,7 +67,7 @@ class DownloadsManager(xbmcgui.WindowXMLDialog):
         else:
             control.selectItem(min(max(position, 0), len(rows) - 1))
 
-    def _cancel_selected(self):
+    def _act_on_selected(self):
         try:
             item = self.getControl(_LIST).getSelectedItem()
         except Exception:
@@ -74,21 +75,43 @@ class DownloadsManager(xbmcgui.WindowXMLDialog):
         ticket = item.getProperty("ticket") if item else ""
         if not ticket:
             return
-        if xbmcgui.Dialog().yesno("Cancel Download",
-                                  f"Stop {item.getProperty('name')}?",
-                                  nolabel="Keep going", yeslabel="Stop"):
+        if item.getProperty("kind") == "failed":
+            self._failed_row(ticket, item)
+        elif xbmcgui.Dialog().yesno("Cancel Download",
+                                    f"Stop {item.getProperty('name')}?",
+                                    nolabel="Keep going", yeslabel="Stop"):
             download_queue.request_cancel([ticket])
             self._draw()
 
-    def _cancel_all(self):
-        tickets = [row["ticket"] for row in download_queue.snapshot() if row["ticket"]]
-        if not tickets:
-            return
-        if xbmcgui.Dialog().yesno("Cancel Downloads",
-                                  f"Stop all {len(tickets)} of them?",
-                                  nolabel="Keep going", yeslabel="Stop all"):
-            download_queue.request_cancel(tickets)
+    def _failed_row(self, row_id, item):
+        """What went wrong, and the two things worth doing about it."""
+        name = item.getProperty("name")
+        chosen = xbmcgui.Dialog().contextmenu(["Try again", "Remove"])
+        if chosen == 0:
+            # Not from here: this window holds the invocation that opened it,
+            # and a download started inside it would have nothing drawing it.
+            xbmc.executebuiltin(
+                f"RunPlugin({build_url('retry_download', row=row_id)})")
+            log(f"[downloads] asked for another go at {name!r}")
+        elif chosen == 1:
+            download_queue.forget_failure(row_id)
+        if chosen in (0, 1):
             self._draw()
+
+    def _cancel_all(self):
+        rows = download_queue.snapshot()
+        tickets = [r["ticket"] for r in rows
+                   if r["ticket"] and r["kind"] != "failed"]
+        if not tickets and not any(r["kind"] == "failed" for r in rows):
+            return
+        if not xbmcgui.Dialog().yesno("Cancel Downloads",
+                                      f"Clear all {len(rows)} of them?",
+                                      nolabel="Keep going", yeslabel="Clear all"):
+            return
+        if tickets:
+            download_queue.request_cancel(tickets)
+        download_queue.forget_failure()
+        self._draw()
 
 
 def show(_params=None):

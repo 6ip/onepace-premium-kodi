@@ -864,6 +864,21 @@ def download_episode(params):
     download(chosen, meta)
 
 
+def retry_download(params):
+    """Press a failed row again: the same stream, from the top."""
+    from . import download_queue
+    from .downloads import download
+    stream = download_queue.retry_for(params.get("row", ""))
+    if not stream:
+        log("[downloads] nothing left to retry; the row had already gone")
+        return
+    # Fetched again rather than kept: the row would be far bigger than the
+    # one thing it is for, and the pictures come from this.
+    meta = _fetch_provider_meta(stream.get("catalog_type") or "series",
+                                stream.get("series_id", "")) or {}
+    download(stream, meta)
+
+
 def get_streams(params):
     if not ensure_configured():
         end_directory(succeeded=False)

@@ -68,8 +68,8 @@
                 <textcolor>FF81A6C6</textcolor>
                 <align>right</align>
                 <aligny>center</aligny>
-                <label>[B]$INFO[Window(Home).Property(pp.dl.count)] in flight[/B]</label>
-                <visible>![String.IsEmpty(Window(Home).Property(pp.dl.count)) | String.IsEqual(Window(Home).Property(pp.dl.count),0)]</visible>
+                <label>[B]$INFO[Window(Home).Property(pp.dl.live)] in flight[/B]</label>
+                <visible>![String.IsEmpty(Window(Home).Property(pp.dl.live)) | String.IsEqual(Window(Home).Property(pp.dl.live),0)]</visible>
             </control>
 
             <!-- Hairline separator -->
@@ -89,6 +89,7 @@
                 <align>center</align>
                 <aligny>center</aligny>
                 <label>Nothing is downloading right now.</label>
+                <!-- A failed row counts, so the list below is what shows. -->
                 <visible>[String.IsEmpty(Window(Home).Property(pp.dl.count)) | String.IsEqual(Window(Home).Property(pp.dl.count),0)]</visible>
             </control>
 

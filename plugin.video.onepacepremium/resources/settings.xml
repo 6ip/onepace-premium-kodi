@@ -94,6 +94,10 @@
         <setting type="sep" />
         <setting type="lsep" label="Opening Folders" />
         <setting label="Browse Folder With" id="browse_with" type="enum" default="0" values="Automatic|Kodi|File Manager" enable="eq(-24,true)" />
+        <setting type="sep" />
+        <setting type="lsep" label="How Many At Once" />
+        <setting label="Downloads At Once" id="download_lanes" type="slider" default="1" range="1,1,4" option="int" enable="eq(-27,true)" />
+        <setting type="lsep" label="More than one splits your connection, and a season still goes one by one" />
     </category>
     <category label="Tools">
         <setting type="lsep" label="Backup" />

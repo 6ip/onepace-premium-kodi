@@ -1,9 +1,9 @@
-"""One transfer at a time: taking the slot, waiting behind it, cancelling."""
+"""The download queue: taking a slot, waiting, cancelling, and failing."""
 import re
 import time
 import harness
 
-harness.setup()
+S = harness.setup()
 
 import kodistub
 import xbmc
@@ -12,9 +12,10 @@ from lib import download_queue as q
 SRC = (harness.ADDON / "lib" / "download_queue.py").read_text(encoding="utf-8")
 
 
-def fresh():
+def fresh(lanes=1):
     kodistub._WINDOW_PROPS.clear()
     q._last_beat = (0, -1)
+    S["download_lanes"] = str(lanes)
 
 
 def queue_up(*entries):
@@ -24,13 +25,18 @@ def queue_up(*entries):
     q._write(q._WAITING, list(entries))
 
 
+def held():
+    """Who the queue says is running, by label."""
+    return [r["label"] for r in q.running()]
+
+
 print("=== the first caller takes the slot without waiting ===")
 fresh()
 started = time.time()
 one = q.acquire("1x01 Romance Dawn")
 assert one, "nobody else was downloading"
 assert time.time() - started < 1, "an idle queue made it wait"
-assert q.holder()["label"] == "1x01 Romance Dawn"
+assert held() == ["1x01 Romance Dawn"], held()
 assert q.waiting() == [], "it should not still be in the line it joined"
 print(f"  took the slot in {(time.time() - started) * 1000:.0f} ms  OK")
 
@@ -54,7 +60,7 @@ xbmc.Monitor.waitForAbort = _wait
 two = q.acquire("1x02 The Great Swordsman")
 xbmc.Monitor.waitForAbort = real_wait
 assert two is None, "it should not have taken a slot someone else holds"
-assert q.holder()["label"] == "1x01 Romance Dawn", "the first one was displaced"
+assert held() == ["1x01 Romance Dawn"], "the first one was displaced"
 assert q.waiting() == [], "a cancelled waiter stayed in the line"
 print(f"  waited {calls['n']} turns, then cancelled cleanly  OK")
 
@@ -81,9 +87,8 @@ print(f"  started anyway: {started or 'none'}")
 assert not started, "a cancelled transfer still took the slot"
 assert q.waiting() == [], q.waiting()
 
-src = (harness.ADDON / "lib" / "download_queue.py").read_text(encoding="utf-8")
-body = src[src.index("def acquire("):src.index("def beat(")]
-assert body.index("if cancelled(ticket):") < body.index("_write(_HOLDER"),     "the slot is claimed before the cancel is noticed, so the download begins"
+body = SRC[SRC.index("def acquire("):SRC.index("def run_percent(")]
+assert body.index("if cancelled(ticket):") < body.index("_claim("),     "the slot is claimed before the cancel is noticed, so the download begins"
 print("  the cancel is read before the slot is taken  OK")
 
 print()
@@ -113,16 +118,34 @@ q.xbmcgui.Window(q._HOME).setProperty(
     q._wait_key("d"), str(time.time() - q._WAIT_STALE - 1))
 print(f"  after it stops beating:   {[w['label'] for w in q.waiting()]}")
 assert q.waiting() == [], "a waiter that died still holds up the queue"
-assert not q.busy() or q.holder(), "busy should now be the holder alone"
+assert not q.busy() or q.running(), "busy should now be the runner alone"
 q.release(running)
 print("  a row with nobody behind it drops out on its own  OK")
 
+print()
+print("=== a runner put back by a stale write does not hold a slot ===")
+fresh()
+gone = q.acquire("1x01")
+listed = q._read(q._RUNNING, [])
+q.release(gone)
+# Someone else's write, made from a list read before the release landed.
+q._write(q._RUNNING, listed)
+print(f"  the list still names: {q._read(q._RUNNING, [])}")
+assert q.running() == [], "a finished transfer was resurrected and blocks a slot"
+assert not q.busy()
+next_one = q.acquire("1x02")
+assert next_one, "nobody could download again after one lost write"
+q.release(next_one)
+print("  its own row is gone, so the list heals itself  OK")
+
 print("=== releasing hands the slot to whoever is next ===")
+fresh()
+one = q.acquire("1x01 Romance Dawn")
 q.release(one)
-assert q.holder() == {}, "the slot is still held"
+assert q.running() == [], "the slot is still held"
 assert not q.busy()
 three = q.acquire("1x03 Morgan versus Luffy")
-assert three and q.holder()["label"] == "1x03 Morgan versus Luffy"
+assert three and held() == ["1x03 Morgan versus Luffy"]
 print("  the next caller went straight through  OK")
 
 print()
@@ -135,33 +158,39 @@ assert not q.cancelled(three), "the flag outlived the job it belonged to"
 print("  read twice, cleared on release  OK")
 
 print()
-print("=== a holder that stopped beating is stepped over ===")
+print("=== a runner that stopped beating is stepped over ===")
 fresh()
-kodistub._WINDOW_PROPS.setdefault(10000, {})[q._HOLDER] = harness.json.dumps(
-    {"id": "deadbeef", "label": "killed mid-download", "pct": 40,
-     "beat": time.time() - q._STALE - 5})
-assert q.holder() == {}, "a dead holder still blocks the slot"
+kodistub._WINDOW_PROPS.setdefault(10000, {})[q._run_key("deadbeef")] = (
+    harness.json.dumps({"id": "deadbeef", "label": "killed mid-download",
+                        "pct": 40, "beat": time.time() - q._STALE - 5}))
+q._write(q._RUNNING, ["deadbeef"])
+assert q.running() == [], "a dead runner still blocks the slot"
 four = q.acquire("1x04 Luffy's Past")
 assert four, "nobody could ever download again after one crash"
-print(f"  took over from a holder {q._STALE + 5}s silent  OK")
+# And the dead name goes with the next release, or the list only ever grows.
+q.release(four)
+assert q._read(q._RUNNING, []) == [], q._read(q._RUNNING, [])
+assert not q.xbmcgui.Window(q._HOME).getProperty(q._run_key("deadbeef")),     "its row was left behind for every later session to read"
+print(f"  took over from a runner {q._STALE + 5}s silent, and swept it  OK")
 
 print()
 print("=== the beat is throttled, not written per chunk ===")
 fresh()
 five = q.acquire("1x05")
 writes = {"n": 0}
-real = q._write
+real_set = kodistub.Window.setProperty
 
 
-def _count(key, value):
-    writes["n"] += 1
-    real(key, value)
+def _count(self, key, value):
+    if key.startswith("onepace.dl.run."):
+        writes["n"] += 1
+    real_set(self, key, value)
 
 
-q._write = _count
+kodistub.Window.setProperty = _count
 for pct in [7] * 200:
     q.beat(five, pct)
-q._write = real
+kodistub.Window.setProperty = real_set
 assert writes["n"] == 1, f"the same percentage was written {writes['n']} times"
 print("  200 chunks at 7% wrote once  OK")
 
@@ -181,6 +210,7 @@ rows = q.snapshot()
 for row in rows:
     print(f"  {row['name']:<22} {row['pct']:>3}%  {row['status']}")
 assert [r["status"] for r in rows] == ["Downloading", "Waiting"]
+assert [r["kind"] for r in rows] == ["running", "waiting"]
 assert rows[0]["pct"] == 42 and rows[1]["pct"] == 0
 assert [r["ticket"] for r in rows] == [alpha, "later"], "no ticket, nothing to cancel"
 
@@ -194,9 +224,9 @@ print(f"  {row['detail']}")
 assert "8.2 MB/s" in row["detail"] and "One Pace" in row["detail"], row
 
 # A speed from thirty seconds ago is a lie; a transfer gone quiet is not.
-held = q._read(q._HOLDER, {})
-held["beat"] = time.time() - 30
-q._write(q._HOLDER, held)
+mine = q._run_row(job)
+mine["beat"] = time.time() - 30
+q._write_run(job, mine)
 row = q.snapshot()[0]
 print(f"  thirty seconds later: {row['detail']}")
 assert "Stalled" in row["detail"], row
@@ -285,6 +315,159 @@ assert "download_queue.run_percent(index, len(chosen), 0)" in ESRC,     "the run
 print("  one sum, used by the run and by each episode in it  OK")
 
 print()
+print("=== more than one at a time, up to what the viewer asked for ===")
+for asked, expect in (("", 1), ("0", 1), ("1", 1), ("3", 3), ("4", 4),
+                      ("9", 4), ("two", 1)):
+    S["download_lanes"] = asked
+    got = q.lanes()
+    print(f"  setting {asked!r:>6} -> {got} lane(s)")
+    assert got == expect, (asked, got, expect)
+
+fresh(lanes=2)
+a = q.acquire("1x01")
+b = q.acquire("1x02")
+assert a and b, "the second one waited even though two lanes were allowed"
+assert held() == ["1x01", "1x02"], held()
+# And the third waits, rather than splitting the line three ways.
+calls["n"] = 0
+xbmc.Monitor.waitForAbort = _wait
+
+
+class _Bar:
+    said = []
+
+    def update(self, pct, head, text):
+        self.said.append(text)
+
+
+c = q.acquire("1x03", _Bar())
+xbmc.Monitor.waitForAbort = real_wait
+assert c is None, "a third started with only two lanes open"
+assert len(q.running()) == 2, held()
+print(f"  two lanes: {held()}, the third waited  OK")
+# What it tells the viewer: both lanes are in front of it, not just one.
+print(f"  it was told: {_Bar.said[0]!r}")
+assert _Bar.said[0] == "2 ahead — 1x03", _Bar.said
+
+print()
+print("=== two at once never lose each other's progress ===")
+q._last_beat = (0, -1)
+q.beat(a, 20, "100 MB of 500 MB", 2 * 1024 ** 2)
+q._last_beat = (0, -1)
+q.beat(b, 60, "300 MB of 500 MB", 3 * 1024 ** 2)
+rows = [r for r in q.snapshot() if r["kind"] == "running"]
+for row in rows:
+    print(f"  {row['name']:<8} {row['pct']:>3}%  {row['detail']}")
+assert [r["pct"] for r in rows] == [20, 60], "one runner overwrote the other"
+assert "100 MB" in rows[0]["detail"] and "300 MB" in rows[1]["detail"], rows
+# Each writes a property of its own, which is what makes that impossible.
+assert "_run_key(ticket)" in SRC and "def _run_key(" in SRC
+
+print()
+print("=== the dialog sums them up while several are moving ===")
+q.publish()
+window = q.xbmcgui.Window(q._HOME)
+summary = (window.getProperty("pp.dl.name"), window.getProperty("pp.dl.detail"),
+           window.getProperty("pp.dl.percent"))
+print(f"  {summary}")
+assert summary == ("2 downloading", "5.0 MB/s", "40"), summary
+assert window.getProperty("pp.dl.live") == "2", "the header would undercount"
+q.release(b)
+q.publish()
+print(f"  one left: {window.getProperty('pp.dl.name')!r}")
+assert window.getProperty("pp.dl.name") == "1x01", "it kept summarising one row"
+q.release(a)
+
+print()
+print("=== two finishing together take the index one at a time ===")
+fresh(lanes=2)
+# Nothing in flight, so a rescan writing row after row waits on nothing.
+with q.index_turn():
+    assert q._read(q._TURN, {}) == {}, "a rescan would stop for every file"
+one_of_two = q.acquire("1x01")
+with q.index_turn():
+    assert q._read(q._TURN, {}) == {}, "one transfer cannot race itself"
+other = q.acquire("1x02")
+order = []
+with q.index_turn():
+    order.append("first in")
+    mine = q._read(q._TURN, {})
+    assert mine.get("who"), "nothing was claimed, so the second would walk in"
+    order.append("first out")
+assert q._read(q._TURN, {}) == {}, "the turn was never given back"
+
+# A turn an invocation died holding is stepped over, not waited on.
+q._write(q._TURN, {"who": "deadbeef", "at": time.time() - q._TURN_STALE - 1})
+with q.index_turn():
+    assert q._read(q._TURN, {}).get("who") not in ("deadbeef", None),         "a crash would lock the index until Kodi restarted"
+
+# With one lane the two above cannot both be running, and the lock is a
+# cost with nothing to protect, so the setting turns it off outright.
+S["download_lanes"] = "1"
+with q.index_turn():
+    assert q._read(q._TURN, {}) == {}, "a single transfer waited on itself"
+q.release(one_of_two)
+q.release(other)
+print(f"  {order}, and a dead holder is stepped over  OK")
+DL = (harness.ADDON / "lib" / "downloads.py").read_text(encoding="utf-8")
+assert DL.count("with download_queue.index_turn():") == 2,     "an index write a transfer makes can still lose another transfer's episode"
+
+print()
+print("=== a failure leaves a row, and the row can be pressed again ===")
+fresh()
+q.record_failure("6x05 - Arlong Park.mkv", "The connection dropped",
+                 {"video_url": "https://x/f.mkv", "episode_id": "pp_1"})
+rows = q.snapshot()
+print(f"  {rows[0]['name']}  |  {rows[0]['detail']}  |  {rows[0]['status']}")
+assert len(rows) == 1 and rows[0]["kind"] == "failed", rows
+assert rows[0]["detail"] == "The connection dropped"
+assert "Failed" in rows[0]["status"] and "[COLOR" in rows[0]["status"]
+# A failure is not a transfer: nothing should wait on it, and the header
+# counts what is moving rather than what has stopped.
+assert not q.busy(), "Rescan and Import would refuse to run for ever"
+q.publish()
+# Rebound: fresh() hands out a new store, and the old handle points at the last.
+window = q.xbmcgui.Window(q._HOME)
+assert window.getProperty("pp.dl.count") == "1", "the list would not be drawn"
+assert window.getProperty("pp.dl.live") == "0", "it would read as in flight"
+
+row_id = rows[0]["ticket"]
+again = q.retry_for(row_id)
+print(f"  retrying gives back: {sorted(again)}")
+assert again["episode_id"] == "pp_1", again
+assert q.failed() == [], "the row stayed after it had been taken"
+assert q.retry_for(row_id) == {}, "it could be retried twice over"
+
+print()
+print("=== the same episode failing twice is still one row ===")
+fresh()
+for reason in ("The connection dropped", "Download ended early, nothing kept"):
+    q.record_failure("6x05 - Arlong Park.mkv", reason, {"episode_id": "pp_1"})
+q.record_failure("6x06 - Arlong Park.mkv", "The connection dropped", {})
+print(f"  {[(r['label'], r['reason']) for r in q.failed()]}")
+assert len(q.failed()) == 2, q.failed()
+assert q.failed()[0]["label"] == "6x06 - Arlong Park.mkv", "newest first"
+second_go = next(r for r in q.failed() if r["label"] == "6x05 - Arlong Park.mkv")
+assert second_go["reason"] == "Download ended early, nothing kept",     "it kept the first reason, not what went wrong last time"
+
+# And one that finally arrives has nothing left to say.
+q.forget_label("6x05 - Arlong Park.mkv")
+assert [r["label"] for r in q.failed()] == ["6x06 - Arlong Park.mkv"], q.failed()
+assert q.forget_failure() == 1, "Clear All left rows behind"
+assert q.failed() == []
+assert q.forget_failure() == 0, "clearing an empty list wrote anyway"
+print("  a success clears its own, and Clear All takes the rest  OK")
+
+print()
+print("=== only so many are kept, so a bad night cannot fill the window ===")
+fresh()
+for number in range(q._KEEP_FAILED + 5):
+    q.record_failure(f"6x{number:02d}.mkv", "The connection dropped", {})
+print(f"  {q._KEEP_FAILED + 5} failures -> {len(q.failed())} rows kept")
+assert len(q.failed()) == q._KEEP_FAILED
+assert q.failed()[0]["label"] == f"6x{q._KEEP_FAILED + 4:02d}.mkv", "oldest first"
+
+print()
 print("=== the manager leaves the moving parts to the skin ===")
 MSRC = (harness.ADDON / "lib" / "downloads_manager.py").read_text(encoding="utf-8")
 # A control may only be touched from the thread Kodi calls us on. Doing it
@@ -292,6 +475,11 @@ MSRC = (harness.ADDON / "lib" / "downloads_manager.py").read_text(encoding="utf-
 assert "threading" not in MSRC, "a background thread must not touch a control"
 assert "setPercent(" not in MSRC, "driving the bar from python needs a thread"
 assert "def _sync(" in MSRC, "nothing would ever catch the list up"
+# A retry starts a download, and this window is holding its own invocation.
+assert "RunPlugin(" in MSRC and "retry_download" in MSRC,     "a download started from inside the dialog would have nothing drawing it"
+assert "download" in MSRC[MSRC.index("def _failed_row("):MSRC.index("def _cancel_all(")]
+ROUTER = (harness.ADDON / "lib" / "router.py").read_text(encoding="utf-8")
+assert '"retry_download"' in ROUTER, "Try again would open the root menu"
 
 skin = (harness.ADDON / "resources" / "skins" / "Default" / "1080i"
         / "downloads_manager.xml").read_text(encoding="utf-8")

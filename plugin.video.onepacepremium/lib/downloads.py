@@ -224,9 +224,10 @@ def _video_entry(meta, episode_id):
 
 def _remember(path, params, meta=None, subtitles=(), artwork=None):
     """The list reads this, so a download looks like the rest of the add-on."""
-    data = read_index()
-    remember_into(data, path, params, meta, subtitles, artwork)
-    _write_index(data)
+    with download_queue.index_turn():
+        data = read_index()
+        remember_into(data, path, params, meta, subtitles, artwork)
+        _write_index(data)
 
 
 def remember_into(data, path, params, meta=None, subtitles=(), artwork=None):
@@ -346,9 +347,10 @@ def _drop_artwork(data, row):
 
 
 def _remove_rows(paths):
-    data = read_index()
-    if any(data["files"].pop(x, None) is not None for x in paths):
-        _write_index(data)
+    with download_queue.index_turn():
+        data = read_index()
+        if any(data["files"].pop(x, None) is not None for x in paths):
+            _write_index(data)
 
 
 # What download() tells its caller, so a queue knows whether to carry on.
@@ -407,8 +409,7 @@ def download(params, meta=None, ticket=None):
                 nolabel="Keep both", yeslabel="Replace")):
             already = other
     if not xbmcvfs.mkdirs(directory) and not xbmcvfs.exists(directory):
-        _notify_error("Could not create the download folder")
-        return FAILED
+        return _gave_up(params, name, "Could not create the download folder")
 
     progress = xbmcgui.DialogProgressBG()
     progress.create("Downloading", name)
@@ -464,9 +465,7 @@ def _progress_line(written, total, rate):
     so_far = f"{_size(written)} of {_size(total)}" if total else _size(written)
     if rate <= 0:
         return so_far
-    speed = (f"{rate / 1024 ** 2:.1f} MB/s" if rate >= 1024 ** 2
-             else f"{rate / 1024:.0f} KB/s")
-    line = f"{so_far}  ·  {speed}"
+    line = f"{so_far}  ·  {download_queue.speed_line(rate)}"
     if total and written < total:
         line += f"  ·  {_left((total - written) / rate)}"
     return line
@@ -510,6 +509,15 @@ def _rest_of(opener, url, at, read_timeout):
         answer.close()
         return None
     return answer
+
+
+def _gave_up(params, name, reason):
+    """Say what went wrong, and leave a row the viewer can press again."""
+    _notify_error(reason)
+    # Without in_season: pressed again, it is one episode, not a run.
+    retry = {k: v for k, v in params.items() if k != "in_season"}
+    download_queue.record_failure(name, reason, retry)
+    return FAILED
 
 
 def _fetch(params, meta, directory, name, already, progress, ticket):
@@ -557,8 +565,7 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
                              stop=lambda: download_queue.cancelled(ticket))
         if not served:
             progress.close()
-            _notify_error("The torrent would not start")
-            return FAILED
+            return _gave_up(params, name, "The torrent would not start")
         url, opener = served, p2p.session
         # The engine waits on a stalled piece longer than we were waiting
         # on the engine, which is what used to end a download mid-file.
@@ -598,7 +605,8 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
                             show(pct)
                             download_queue.beat(
                                 ticket, pct,
-                                _progress_line(written, total, speed.rate()))
+                                _progress_line(written, total, speed.rate()),
+                                speed.rate())
                             updates += 1
                 except Exception as exc:
                     # No beat here: the row going quiet is what the manager
@@ -626,8 +634,7 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
         progress.close()
         log(f"[downloads] {name!r} failed after {written} bytes: {exc}")
         xbmcvfs.delete(partial)
-        _notify_error(_why(exc))
-        return FAILED
+        return _gave_up(params, name, _why(exc))
 
     progress.close()
     spent = max(time.monotonic() - started, 0.001)
@@ -641,22 +648,19 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
     if total and written < total:
         log(f"[downloads] {name!r} stopped short: {written} of {total} bytes")
         xbmcvfs.delete(partial)
-        _notify_error("Download ended early, nothing kept")
-        return FAILED
+        return _gave_up(params, name, "Download ended early, nothing kept")
 
     # Swap through a side name.
     backup = destination + ".old"
     replacing = xbmcvfs.exists(destination)
     if replacing and not xbmcvfs.rename(destination, backup):
         xbmcvfs.delete(partial)
-        _notify_error("Could not replace the file already there")
-        return FAILED
+        return _gave_up(params, name, "Could not replace the file already there")
     if not xbmcvfs.rename(partial, destination):
         xbmcvfs.delete(partial)
         if replacing:
             xbmcvfs.rename(backup, destination)
-        _notify_error("Could not put the file in place")
-        return FAILED
+        return _gave_up(params, name, "Could not put the file in place")
     if replacing:
         xbmcvfs.delete(backup)
 
@@ -678,6 +682,7 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
     _remember(destination, params, meta, save_subtitles(destination, params),
               save_artwork(destination, params, meta))
     log(f"[downloads] saved {destination!r} ({written} bytes)")
+    download_queue.forget_label(name)
     _notify_info(f"Downloaded {name}")
     if not params.get("in_season"):
         # A season writes one summary for the whole run instead.
@@ -2294,13 +2299,18 @@ def list_downloads(params=None):
         item.getVideoInfoTag().setPlot("​")
         return item
 
-    running = len(download_queue.snapshot())
+    rows = download_queue.snapshot()
+    live = len([r for r in rows if r["kind"] != "failed"])
+    broken = len(rows) - live
+    # Said here, or a failure nobody was watching for is never heard of again.
+    counts = ([str(live)] if live else []) + (
+        [f"{broken} failed"] if broken else [])
     set_content("")
     set_category("Downloads")
     _add_directory_items([
         # Not a folder: it opens a window rather than navigating.
         (build_url("open_downloads_manager"),
-         _nav(f"Downloading  ({running})" if running else "Downloading",
+         _nav(f"Downloading  ({', '.join(counts)})" if counts else "Downloading",
               f"{media}/downloading.png"), False),
         (build_url("list_on_device"), _nav("On Device", f"{media}/library.png"), True),
         (build_url("list_manage"), _nav("Manage", f"{media}/settings.png"), True),

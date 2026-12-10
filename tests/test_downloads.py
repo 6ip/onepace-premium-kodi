@@ -128,7 +128,7 @@ print(f"  {len(known)} codes grouped, none in two groups at once  OK")
 dlx = SRC[SRC.index("def download("):SRC.index("def _prune(")]
 assert dlx.index("error_code(response.url)") < dlx.index('xbmcvfs.File(partial'),     "the message video would be written to disk before anyone looked at it"
 assert "response.url" in dlx, "checking the requested url misses the redirect"
-assert dlx.count("return FAILED") >= 4 and "return BLOCKED" in SRC,     "a queue cannot tell a refusal from a network blip"
+assert dlx.count("return FAILED") + dlx.count("return _gave_up(") >= 4 and     "return BLOCKED" in SRC, "a queue cannot tell a refusal from a network blip"
 print("  caught on the redirect, before a byte is written  OK")
 
 
@@ -218,7 +218,7 @@ class _Slow:
     def iter_content(self, chunk_size=0):
         for n in range(10):
             if n == 3:
-                _q.request_cancel([_q.holder()["id"]])
+                _q.request_cancel([_q.running()[0]["id"]])
             yield b"x"
 
 
@@ -240,7 +240,7 @@ print(f"  outcome: {outcome}, deleted: {[p.rsplit('/', 1)[-1] for p in gone]}")
 assert outcome == downloads.CANCELLED, outcome
 assert any(p.endswith(".part") for p in gone), "the half-written file was left behind"
 assert not kept, "a cancelled download was written into the index"
-assert _q.holder() == {}, "the slot is still held, so nothing else can download"
+assert _q.running() == [], "the slot is still held, so nothing else can download"
 assert not _q.busy()
 print("  nothing kept, slot released  OK")
 kodistub._WINDOW_PROPS.clear()
@@ -2858,6 +2858,55 @@ try:
 finally:
     (downloads.p2p.is_deferred, downloads.p2p.info_hash_of,
      downloads.p2p.resolve, downloads.p2p.release) = _real
+
+print()
+print("=== a real failure leaves a row that can be pressed again ===")
+_q.forget_failure()
+
+
+class _Dies:
+    """A connection that drops after one chunk."""
+
+    url, headers = "https://srv/real.mkv", {"Content-Length": "10"}
+
+    def raise_for_status(self):
+        pass
+
+    def iter_content(self, chunk_size=0):
+        yield b"x"
+        raise ConnectionError("the other end went away")
+
+
+_asked = []
+downloads.read_index = lambda: {"files": {}, "series": {}}
+downloads.folder = lambda: "C:/dl/"
+downloads.xbmcvfs.File = lambda p, mode="r": _Handle()
+downloads.xbmcvfs.exists = lambda p: False
+downloads.xbmcvfs.mkdirs = lambda p: True
+downloads.xbmcvfs.delete = lambda p: True
+downloads.session = lambda: type("S", (), {"get": lambda s, *a, **k: _Dies()})()
+_rest = downloads._rest_of
+downloads._rest_of = lambda *a, **k: _asked.append(a) or None
+outcome = downloads.download({
+    "video_url": "https://srv/play/k/h/1/realdebrid/DI_9", "episode_id": "DI_9",
+    "series_id": "pp_onepacee", "series_name": "One Pace", "episode_title": "T",
+    "season": "6", "episode": "5", "filename": "x.mkv", "video_size": 10,
+    "in_season": True})
+downloads._rest_of = _rest
+rows = _q.snapshot()
+print(f"  outcome: {outcome}, rows: {[(r['name'], r['status']) for r in rows]}")
+assert outcome == downloads.FAILED, outcome
+assert len(rows) == 1 and rows[0]["kind"] == "failed", rows
+assert rows[0]["name"] == "6x05 - T.mkv", rows[0]
+assert rows[0]["detail"] == "The connection dropped", rows[0]
+assert not _q.busy(), "a failure must not look like a transfer still going"
+
+again = _q.retry_for(rows[0]["ticket"])
+print(f"  pressed again: season {again.get('season')}, in_season {'in_season' in again}")
+assert again["episode_id"] == "DI_9" and again["series_id"] == "pp_onepacee"
+assert "in_season" not in again,     "retried on its own, it would skip its own summary and the replace prompt"
+_q.forget_failure()
+kodistub._WINDOW_PROPS.clear()
 
 print()
 print("=== a Kodi killed mid-download leaves a .part, and it is swept ===")
