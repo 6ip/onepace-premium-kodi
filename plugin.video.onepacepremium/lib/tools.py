@@ -43,6 +43,14 @@ SERVICES = (
 )
 
 
+def service_name(code):
+    """The name a person knows the service by, from its short code."""
+    for _, short, label in SERVICES:
+        if short == (code or ""):
+            return label
+    return (code or "").upper()
+
+
 def _profile():
     p = xbmcvfs.translatePath(xbmcaddon.Addon(ADDON_ID).getAddonInfo("profile"))
     return p if p.endswith(("/", "\\")) else p + "/"

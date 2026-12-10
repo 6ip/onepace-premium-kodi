@@ -772,13 +772,14 @@ def download_season(params):
     prefer = _season_preference([episodes[pick][2] for pick in chosen], label)
     if prefer is None:
         return
-    label = service_mark(prefer[0] or get_setting("preferred_service"), label)
+    service = prefer[0] or get_setting("preferred_service")
+    marked = service_mark(service, label)
 
     done = skipped = failed = in_a_row = 0
     progress = SharedBar()
-    progress.create(f"Downloading {label}")
+    progress.create(f"Downloading {marked}")
     # The run takes the slot once, so a cancel stops the season.
-    ticket = download_queue.acquire(label, progress, total=len(chosen))
+    ticket = download_queue.acquire(marked, progress, total=len(chosen))
     if ticket is None:
         progress.close()
         return
@@ -837,6 +838,8 @@ def download_season(params):
         _notify_error(f"{label}: stopped after {in_a_row} failures")
         report = [f"Downloaded {done} before it stopped",
                   f"{in_a_row} in a row failed, so {left} were not tried"]
+        if service:
+            report.append(f"Service: {_SERVICE_NAMES.get(service, service.upper())}")
         write_report(f"{show_title or 'Downloads'} — {label}", report)
         return
 
@@ -853,6 +856,8 @@ def download_season(params):
         report.append(f"{skipped} had no stream we could fetch")
     if failed:
         report.append(f"{failed} could not be downloaded")
+    if service:
+        report.append(f"Service: {_SERVICE_NAMES.get(service, service.upper())}")
     if prefer and any(prefer):
         report.append(f"Cut used: {prefer[1] or 'standard'}")
     write_report(f"{show_title or 'Downloads'} — {label}", report)

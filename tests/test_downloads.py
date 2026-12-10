@@ -950,7 +950,12 @@ assert _mark("p2p", "One Pace") == "[P2P] One Pace", "a torrent should say so to
 assert _mark("", "One Pace") == "One Pace", "an empty mark would read as a fault"
 assert _mark("rd", "") == "", "a mark with nothing to mark"
 assert "service_mark(params.get(\"service\")" in SRC,     "a single episode would not say where it came from"
-assert "label = service_mark(" in season, "a season run would not say either"
+assert "marked = service_mark(" in season, "a season run would not say either"
+# The short tag goes to the queue row and the bar, where two downloads need
+# telling apart; the summary has room to name the service properly.
+assert "download_queue.acquire(marked" in season and "Downloading {marked}" in season,     "the queue row would not say which service the run is pulling from"
+assert 'write_report(f"{show_title or \'Downloads\'} — {label}"' in season,     "the summary heading would carry [RD] in the middle of it"
+assert season.count("report.append(f\"Service: ") == 2,     "one of the two season summaries does not name the service"
 # Indented, so it sits inside the "not in_season" arm: at the outer level it
 # would run for every episode of a run and spin the screen on each one.
 assert dl.count("refresh_container()") == 1 and     chr(10) + " " * 8 + "refresh_container()" in dl,     "an episode of a run refreshes too, and the screen spins on every one"
@@ -2633,6 +2638,32 @@ assert "write_report(name," in single, "a single download would leave no record"
 assert 'in_season=True' in STREAMS, "the season never marks its downloads as part of a run"
 print("  single downloads are recorded too, a season only once  OK")
 
+print()
+print("=== a download that failed on its own leaves a summary too ===")
+# A failed row lives in a window property, so it goes with the Kodi session.
+# Without this there was nothing left to look at afterwards at all.
+kept["text"] = ""
+_quiet = downloads._notify_error
+downloads._notify_error = lambda *a, **k: None
+_alone = {"service": "rd", "series_name": "One Pace", "episode_id": "DI_8"}
+assert downloads._gave_up(_alone, "6x05 - Arlong Park.mkv",
+                          "Could not put the file in place") == downloads.FAILED
+for _line in kept["text"].split(chr(10)):
+    print(f"  {_line}")
+assert "Could not put the file in place" in kept["text"], kept["text"]
+assert "Service: Real-Debrid" in kept["text"], "the summary should name it in full"
+assert "[RD]" not in kept["text"], "the short tag belongs in the queue, not here"
+
+kept["text"] = ""
+downloads._gave_up(dict(_alone, in_season=True), "6x06.mkv", "The connection dropped")
+assert kept["text"] == "", "a season would write a block for every casualty"
+print("  and inside a season only the run's own summary is written  OK")
+
+# No service on the stream at all: no line, rather than an empty one.
+assert downloads._service_line({}) == [], downloads._service_line({})
+assert downloads._service_line({"service": "p2p"}) == ["Service: Torrent"]
+downloads._notify_error = _quiet
+
 report_src = SRC[SRC.index("def show_report("):SRC.index("def _remove(")]
 assert "show_text" in report_src, "a plain dialog would not match What's New"
 assert "Nothing has been downloaded yet" in report_src, "an empty file would open a blank window"
@@ -2648,7 +2679,9 @@ assert "Window.Property(pp.heading)" in _xml_src, "the heading is still hardcode
 assert "String.IsEmpty(Window.Property(pp.asking))" in _xml_src,     "the donate button shows on every window that borrows this one"
 assert "show_text(" in changelog_src[changelog_src.index("def show_changelog("):],     "What's New and the report should open the same way"
 summary = STREAMS[STREAMS.index('parts = [f"downloaded {done}"]'):]
-assert "Cut used" in summary[:600], "the season summary never records which cut it took"
+summary = summary[:summary.index("write_report(")]
+assert "Cut used" in summary, "the season summary never records which cut it took"
+assert "Service: " in summary, "nor which service it pulled from"
 
 # A drive pulled out or a connection gone fails every remaining episode, one
 # timeout and one message at a time. Three in a row is not a blip.

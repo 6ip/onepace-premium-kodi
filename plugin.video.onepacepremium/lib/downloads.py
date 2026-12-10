@@ -568,12 +568,25 @@ def _rest_of(opener, url, at, read_timeout):
     return answer
 
 
+def _service_line(params):
+    """Named in full for the summary, where there is room for the name."""
+    # Imported here: tools is a script of its own, and every invocation
+    # would carry it for the sake of one lookup at the end of a download.
+    from .tools import service_name
+    code = params.get("service")
+    return [f"Service: {service_name(code)}"] if code else []
+
+
 def _gave_up(params, name, reason):
     """Say what went wrong, and leave a row the viewer can press again."""
     _notify_error(reason)
     # Without in_season: pressed again, it is one episode, not a run.
     retry = {k: v for k, v in params.items() if k != "in_season"}
     download_queue.record_failure(name, reason, retry)
+    # A row goes with the Kodi session, so without this a download that
+    # failed on its own left nothing behind to look at afterwards.
+    if not params.get("in_season"):
+        write_report(name, [reason] + _service_line(params))
     return FAILED
 
 
@@ -790,7 +803,8 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
     if not params.get("in_season"):
         # A season writes one summary for the whole run instead, and redraws
         # the list once at the end: a refresh an episode spins the screen.
-        write_report(name, [describe(read_index()["files"].get(destination, {}))])
+        write_report(name, [describe(read_index()["files"].get(destination, {}))]
+                     + _service_line(params))
         refresh_container()
     return OK
 
