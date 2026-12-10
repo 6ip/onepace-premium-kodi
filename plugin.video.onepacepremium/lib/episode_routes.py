@@ -26,7 +26,7 @@ from .utils import (ADDON_NAME, build_url,
                      fetch_data, get_base_url, get_config_prefix,
                      get_secret_string,
                      get_setting, log,
-                     refresh_container, torrent_backend)
+                     refresh_container, service_mark, torrent_backend)
 
 
 def _torrent_url(stream, behavior_hints, stream_name):
@@ -711,6 +711,9 @@ def _season_preference(picks, label):
             if pick < 0:
                 return None
             want_service = services[pick]
+        elif services:
+            # Nothing to ask, but the run can still say where it came from.
+            want_service = services[0]
 
     # Preferred Version governs this too.
     if not _VERSION_BY_INDEX.get(get_setting("preferred_version")):
@@ -769,6 +772,7 @@ def download_season(params):
     prefer = _season_preference([episodes[pick][2] for pick in chosen], label)
     if prefer is None:
         return
+    label = service_mark(prefer[0] or get_setting("preferred_service"), label)
 
     done = skipped = failed = in_a_row = 0
     progress = SharedBar()

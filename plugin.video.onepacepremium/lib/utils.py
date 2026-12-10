@@ -128,6 +128,12 @@ def convert_info_hash_to_magnet(
     return "&".join(magnet_parts)
 
 
+def service_mark(code, text):
+    """Says which service a download came from: "[RD] One Pace"."""
+    code = (code or "").strip()
+    return f"[{code.upper()}] {text}" if code and text else text
+
+
 def get_setting(key):
     return ADDON.getSetting(key)
 

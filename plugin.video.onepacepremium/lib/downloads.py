@@ -14,7 +14,7 @@ from . import p2p
 from .route_common import (_add_directory_items, _notify_error, _notify_info,
                            end_directory, set_category, set_content)
 from .utils import (ADDON_ID, background, build_url, get_setting, log,
-                    refresh_container, session)
+                    refresh_container, service_mark, session)
 
 # Only ever asked for the profile path, which never changes between calls.
 _ADDON = xbmcaddon.Addon()
@@ -417,7 +417,8 @@ def download(params, meta=None, ticket=None, progress=None):
         progress = SharedBar()
         progress.create("Downloading", name)
     mine = ticket or download_queue.acquire(
-        name, progress, detail=params.get("series_name") or "")
+        name, progress, detail=service_mark(params.get("service"),
+                                            params.get("series_name") or ""))
     if mine is None:
         if ours:
             progress.close()
@@ -588,6 +589,54 @@ def _fetch(params, meta, directory, name, already, progress, ticket):
         p2p.release(torrent)
 
 
+def _swap_in(partial, destination, directory):
+    """The last step: the finished file takes the real name.
+
+    Kodi answers exists() out of its own cache, so a file it has not seen
+    can be in the way of a rename that looked safe, which is what deleting
+    a download folder while Kodi runs leaves behind.
+    """
+    backup = destination + ".old"
+    moved = False
+    if xbmcvfs.exists(destination):
+        if not xbmcvfs.rename(destination, backup):
+            return "Could not replace the file already there"
+        moved = True
+    if xbmcvfs.rename(partial, destination):
+        if moved:
+            xbmcvfs.delete(backup)
+        return ""
+    # Said out loud: this used to fail with nothing in the log to go on.
+    log(f"[downloads] {destination!r} would not take the rename — folder "
+        f"{'there' if xbmcvfs.exists(directory) else 'missing'}, target "
+        f"{'there' if xbmcvfs.exists(destination) else 'not there'}, "
+        f"moved aside: {moved}", xbmc.LOGWARNING)
+    if not moved and xbmcvfs.rename(destination, backup):
+        # Kodi said there was nothing there, so nothing was moved aside.
+        moved = True
+    xbmcvfs.mkdirs(directory)
+    if xbmcvfs.rename(partial, destination):
+        log("[downloads] it went once what Kodi had not seen was out of the way")
+        if moved:
+            xbmcvfs.delete(backup)
+        return ""
+    # Copied rather than thrown away: the bytes are on the disk already, and
+    # a rename that will not go is no reason to fetch the whole file again.
+    if xbmcvfs.copy(partial, destination):
+        log("[downloads] copied it into place where the rename would not go")
+        xbmcvfs.delete(partial)
+        if moved:
+            xbmcvfs.delete(backup)
+        return ""
+    if moved and not xbmcvfs.rename(backup, destination):
+        # Whatever will not take the new file will not take the old one
+        # back either. Said plainly, because it is still on the disk and
+        # renaming it by hand is all it needs.
+        log(f"[downloads] nothing went into place and the copy that was "
+            f"there is now {backup!r}", xbmc.LOGERROR)
+    return "Could not put the file in place"
+
+
 def _transfer(params, meta, directory, name, already, progress, ticket,
               url, torrent):
     destination = directory + name
@@ -710,18 +759,10 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
         return _gave_up(params, name, "Download ended early, nothing kept")
 
     # Swap through a side name.
-    backup = destination + ".old"
-    replacing = xbmcvfs.exists(destination)
-    if replacing and not xbmcvfs.rename(destination, backup):
+    went_wrong = _swap_in(partial, destination, directory)
+    if went_wrong:
         xbmcvfs.delete(partial)
-        return _gave_up(params, name, "Could not replace the file already there")
-    if not xbmcvfs.rename(partial, destination):
-        xbmcvfs.delete(partial)
-        if replacing:
-            xbmcvfs.rename(backup, destination)
-        return _gave_up(params, name, "Could not put the file in place")
-    if replacing:
-        xbmcvfs.delete(backup)
+        return _gave_up(params, name, went_wrong)
 
     # Now the new file is in place, a cut under a different name can go.
     if already and already != destination and not imported(already):

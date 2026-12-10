@@ -942,6 +942,15 @@ assert "finally:" in season and "download_queue.release(ticket)" in season
 # A refresh an episode rebuilds the whole listing while the run is still
 # going, and the screen spins every time one lands.
 assert season.count("refresh_container()") == 1,     "a season redraws the list once, at the end"
+
+# Which service it came from, so two at once are told apart at a glance.
+from lib.utils import service_mark as _mark
+assert _mark("rd", "One Pace") == "[RD] One Pace"
+assert _mark("p2p", "One Pace") == "[P2P] One Pace", "a torrent should say so too"
+assert _mark("", "One Pace") == "One Pace", "an empty mark would read as a fault"
+assert _mark("rd", "") == "", "a mark with nothing to mark"
+assert "service_mark(params.get(\"service\")" in SRC,     "a single episode would not say where it came from"
+assert "label = service_mark(" in season, "a season run would not say either"
 # Indented, so it sits inside the "not in_season" arm: at the outer level it
 # would run for every episode of a run and spin the screen on each one.
 assert dl.count("refresh_container()") == 1 and     chr(10) + " " * 8 + "refresh_container()" in dl,     "an episode of a run refreshes too, and the screen spins on every one"
@@ -950,6 +959,96 @@ assert dl.index("xbmcvfs.delete(backup)") < dl.index("xbmcvfs.delete(already)"),
 assert "raise_for_status()" in dl, "a 404 body would be written to disk"
 assert "abortRequested()" in dl, "closing Kodi would not stop the transfer"
 print("  the real file only appears once the transfer finished  OK")
+
+print()
+print("=== the last step survives a Kodi that has the folder wrong ===")
+# Deleting a download folder while Kodi runs leaves Kodi answering exists()
+# out of a cache that no longer matches the disk. Windows then refuses the
+# rename, because the target it was told about is really still there.
+_DISK, _CACHE, _REFUSE = set(), set(), {"on": False}
+
+
+def _win_rename(src, dst):
+    if src not in _DISK or (dst in _DISK and _REFUSE["on"]):
+        return False
+    _DISK.discard(src)
+    _DISK.add(dst)
+    _CACHE.discard(src)
+    _CACHE.add(dst)
+    return True
+
+
+def _win_copy(src, dst):
+    if src not in _DISK:
+        return False
+    _DISK.add(dst)
+    _CACHE.add(dst)
+    return True
+
+
+_saved = (downloads.xbmcvfs.rename, downloads.xbmcvfs.copy,
+          downloads.xbmcvfs.exists, downloads.xbmcvfs.delete,
+          downloads.xbmcvfs.mkdirs)
+downloads.xbmcvfs.rename = _win_rename
+downloads.xbmcvfs.copy = _win_copy
+downloads.xbmcvfs.exists = lambda path: path in _CACHE
+downloads.xbmcvfs.delete = lambda path: (_DISK.discard(path),
+                                         _CACHE.discard(path), True)[2]
+downloads.xbmcvfs.mkdirs = lambda path: (_CACHE.add(path), True)[1]
+
+_DIR, _DEST = "C:/dl/One Pace/Season 1/", "C:/dl/One Pace/Season 1/6x05.mkv"
+
+
+def _fresh_disk(on_disk=(), in_cache=()):
+    _DISK.clear(), _CACHE.clear()
+    _DISK.update({_DIR, _DEST + ".part"} | set(on_disk))
+    _CACHE.update({_DIR, _DEST + ".part"} | set(in_cache))
+
+
+# Nothing in the way: the ordinary path, unchanged.
+_fresh_disk()
+assert downloads._swap_in(_DEST + ".part", _DEST, _DIR) == ""
+assert _DEST in _DISK and _DEST + ".part" not in _DISK
+print("  nothing in the way: renamed straight into place  OK")
+
+# A copy Kodi knows about: moved aside, replaced, and the spare dropped.
+_fresh_disk(on_disk=[_DEST], in_cache=[_DEST])
+assert downloads._swap_in(_DEST + ".part", _DEST, _DIR) == ""
+assert _DEST in _DISK and _DEST + ".old" not in _DISK, _DISK
+print("  a copy it knew about: swapped, and the old one dropped  OK")
+
+# Your bug: the file is on the disk, Kodi's cache says it is not, and
+# Windows will not rename over it. This used to throw the download away.
+_REFUSE["on"] = True
+_fresh_disk(on_disk=[_DEST])
+_why = downloads._swap_in(_DEST + ".part", _DEST, _DIR)
+print(f"  disk says yes, Kodi says no  -> {_why or 'put in place anyway'}")
+assert _why == "", "a finished download thrown away over a stale cache entry"
+assert _DEST in _DISK and _DEST + ".part" not in _DISK, _DISK
+
+# The folder itself gone from under a long transfer.
+_fresh_disk()
+_CACHE.discard(_DIR)
+_DISK.discard(_DIR)
+assert downloads._swap_in(_DEST + ".part", _DEST, _DIR) == "", "the folder was not put back"
+print("  the folder deleted mid-transfer: made again, then placed  OK")
+
+# Nothing works: the old copy has to come back, and the caller hears why.
+_fresh_disk(on_disk=[_DEST], in_cache=[_DEST])
+downloads.xbmcvfs.rename = lambda a, b: _win_rename(a, b) if b.endswith(".old") else False
+downloads.xbmcvfs.copy = lambda a, b: False
+_why = downloads._swap_in(_DEST + ".part", _DEST, _DIR)
+print(f"  nothing works at all      -> {_why!r}")
+assert _why == "Could not put the file in place", _why
+# The name itself will not take a rename, so the old copy cannot go back
+# either. It must still be on the disk under a name the log gives.
+assert _DEST + ".old" in _DISK, "the copy that was already there is gone for good"
+assert "is now {backup!r}" in SRC, "nothing would say where it went"
+print("  the copy that was there is kept, and the log says where  OK")
+
+_REFUSE["on"] = False
+(downloads.xbmcvfs.rename, downloads.xbmcvfs.copy, downloads.xbmcvfs.exists,
+ downloads.xbmcvfs.delete, downloads.xbmcvfs.mkdirs) = _saved
 
 print()
 print("=== the same cut never lands twice, but a different cut may ===")
