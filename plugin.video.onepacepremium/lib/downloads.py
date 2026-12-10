@@ -533,13 +533,24 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
     written, total, stopped = 0, 0, False
     started, last_tick, updates = time.monotonic(), 0.0, 0
     opener, read_timeout = session, _READ_TIMEOUT
+    run = download_queue.run_of(ticket)
+
+    def show(percent):
+        """The bar reads the whole run, not each episode starting over."""
+        if not run:
+            progress.update(percent, "Downloading", name)
+            return
+        index, count, label = run
+        progress.update(download_queue.run_percent(index, count, percent),
+                        f"{label} — {index} of {count}", name)
+
     if torrent:
         # With the slot in hand, so a download that is only queued joins
         # no swarm and holds no peers.
         def say(_pct, line):
             # Held at nothing: the buffer's own percentage is not the file's,
             # and a bar that fills and empties again reads as a fault.
-            progress.update(0, "Downloading", name)
+            show(0)
             download_queue.beat(ticket, 0, f"Buffering  ·  {line}")
 
         served = p2p.resolve(url, for_download=True, narrate=say,
@@ -584,7 +595,7 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
                             speed.add(now, written)
                             # A short Content-Length would pass 100.
                             pct = min(100, int(written * 100 / total)) if total else 0
-                            progress.update(pct, "Downloading", name)
+                            show(pct)
                             download_queue.beat(
                                 ticket, pct,
                                 _progress_line(written, total, speed.rate()))
@@ -610,7 +621,7 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
                     continue
                 break
             if not stopped and total:
-                progress.update(100, "Downloading", name)
+                show(100)
     except Exception as exc:
         progress.close()
         log(f"[downloads] {name!r} failed after {written} bytes: {exc}")
@@ -1125,6 +1136,59 @@ def _walk_one(root):
     return found
 
 
+_PART = ".part"
+# A session sweeps once: nothing writes a .part while Kodi is not running.
+_HOME = 10000
+_SWEPT = "onepace.parts.swept"
+
+
+def _parts_in(directory):
+    """Half-written files sitting directly in one folder."""
+    try:
+        _, names = xbmcvfs.listdir(directory)
+    except Exception:
+        return []
+    return [directory + name for name in names if name.endswith(_PART)]
+
+
+def _orphan_parts():
+    """Every .part under a download folder, ours and the artwork's alike."""
+    found = _parts_in(_art_dir())
+    for root in _roots():
+        try:
+            series_dirs, _ = xbmcvfs.listdir(root)
+        except Exception as exc:
+            log(f"[downloads] could not read {root!r}: {exc}")
+            continue
+        for series in series_dirs:
+            here = f"{root}{series}/"
+            found.extend(_parts_in(here))
+            try:
+                seasons, _ = xbmcvfs.listdir(here)
+            except Exception:
+                continue
+            for season_dir in seasons:
+                found.extend(_parts_in(f"{here}{season_dir}/"))
+    return found
+
+
+def sweep_parts(once=False):
+    """Clear up after a Kodi that was killed in the middle of a download."""
+    window = xbmcgui.Window(_HOME)
+    if once and window.getProperty(_SWEPT):
+        return 0
+    # A transfer in flight owns its own .part and is still writing to it.
+    if download_queue.busy():
+        return 0
+    window.setProperty(_SWEPT, "1")
+    gone = 0
+    for path in _orphan_parts():
+        if xbmcvfs.delete(path):
+            gone += 1
+            log(f"[downloads] removed {path!r}, left half-written")
+    return gone
+
+
 def rescan(_params=None):
     """Rebuild the index from what is actually on disk."""
     # A transfer in flight writes a .part this would adopt half-written.
@@ -1136,6 +1200,9 @@ def rescan(_params=None):
     data = _sweep(read_index())
     dead = _dead_imported(data["files"])
     known = set(data["files"])
+    # Asked to tidy the disk up, so the half-written go whether or not this
+    # session has swept already.
+    parts = sweep_parts()
     try:
         on_disk = _walk_downloads()
     except Exception as exc:
@@ -1143,9 +1210,11 @@ def rescan(_params=None):
         _said("Rescan", "Could not read the download folder")
         return
 
+    part_line = f"{parts} half-written file(s) removed" if parts else ""
     missing = [f for f in on_disk if f["path"] not in known]
     if not missing and not dead:
-        _said("Rescan", f"All {len(on_disk)} file(s) already listed")
+        listed = f"All {len(on_disk)} file(s) already listed"
+        _said("Rescan", f"{listed}{chr(10)}{part_line}" if part_line else listed)
         return
 
     asking = []
@@ -1198,10 +1267,14 @@ def rescan(_params=None):
         lines.append(f"{unknown} could not be matched to an episode")
     if dead:
         lines.append(f"{len(dead)} imported file(s) had moved and were forgotten")
+    if part_line:
+        lines.append(part_line)
     write_report("Rescanned downloads", lines)
     done = [f"Added {added} download(s)"] if added else []
     if dead:
         done.append(f"Forgot {len(dead)} that had moved")
+    if part_line:
+        done.append(part_line)
     _said("Rescan", chr(10).join(done) if done else "Nothing could be added")
     refresh_container()
 
@@ -2206,6 +2279,10 @@ def list_downloads(params=None):
     if params.get("series") is not None or params.get("season") is not None:
         list_on_device(params)
         return
+
+    # Once a session, and here: a .part is only ever orphaned by a Kodi that
+    # was killed, and this is the one screen that cares what is on the disk.
+    sweep_parts(once=True)
 
     media = f"special://home/addons/{ADDON_ID}/resources/skins/Default/media"
     fanart = background()

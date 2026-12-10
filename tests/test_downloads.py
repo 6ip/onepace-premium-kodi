@@ -2860,4 +2860,56 @@ finally:
      downloads.p2p.resolve, downloads.p2p.release) = _real
 
 print()
+print("=== a Kodi killed mid-download leaves a .part, and it is swept ===")
+_DISK = {
+    "C:/dl/": (["One Pace"], []),
+    "C:/dl/One Pace/": (["Season 06", ".onepace-subs"],
+                        ["poster.jpg", "fanart.jpg.part"]),
+    "C:/dl/One Pace/Season 06/": ([], ["6x04 - Arlong Park.mkv",
+                                       "6x05 - Arlong Park.mkv.part"]),
+    "C:/dl/One Pace/.onepace-subs/": ([], ["6x04 - Arlong Park.en.vtt"]),
+    "C:/profile/art/": ([], ["One Pace-poster.jpg.part"]),
+}
+_was = (downloads.folder, downloads._profile_root, downloads._art_dir,
+        downloads.xbmcvfs.listdir, downloads.xbmcvfs.delete,
+        downloads.download_queue.busy)
+swept = []
+downloads.folder = lambda: "C:/dl/"
+downloads._profile_root = lambda: "C:/dl/"
+downloads._art_dir = lambda: "C:/profile/art/"
+downloads.xbmcvfs.listdir = lambda d: _DISK.get(d, ([], []))
+downloads.xbmcvfs.delete = lambda p: swept.append(p) or True
+downloads.download_queue.busy = lambda: False
+kodistub._WINDOW_PROPS.clear()
+try:
+    gone = downloads.sweep_parts()
+    print(f"  swept {gone}: {[p.rsplit('/', 1)[-1] for p in swept]}")
+    assert gone == 3, f"it missed one, or took something that was not a .part"
+    assert all(p.endswith(".part") for p in swept), swept
+    assert not any("6x04" in p or ".vtt" in p for p in swept),         "a finished episode or its subtitles were swept away"
+
+    # Once a session, or every visit to the Downloads menu walks the drive.
+    swept[:] = []
+    assert downloads.sweep_parts(once=True) == 0, "the first sweep did not count"
+    print(f"  asked again with once=True: {len(swept)} more")
+    assert swept == [], swept
+
+    # And never while something is still writing to one of them.
+    kodistub._WINDOW_PROPS.clear()
+    downloads.download_queue.busy = lambda: True
+    assert downloads.sweep_parts() == 0
+    assert swept == [], "it deleted the .part a live transfer was writing to"
+    print("  a transfer in flight keeps its own  OK")
+finally:
+    (downloads.folder, downloads._profile_root, downloads._art_dir,
+     downloads.xbmcvfs.listdir, downloads.xbmcvfs.delete,
+     downloads.download_queue.busy) = _was
+    kodistub._WINDOW_PROPS.clear()
+
+# The screen that cares about the disk sweeps it; the rest never walk it.
+_menu = SRC[SRC.index("def list_downloads("):SRC.index("def list_manage(")]
+assert "sweep_parts(once=True)" in _menu, "nothing would ever clear them"
+assert "sweep_parts()" in SRC[SRC.index("def rescan("):SRC.index("def _series_ids(")],     "Rescan tidies the disk, so it has to tidy this too"
+
+print()
 print("all assertions passed")

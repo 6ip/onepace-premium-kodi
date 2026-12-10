@@ -789,7 +789,7 @@ def download_season(params):
                 break
             episode_id, title, episode = episodes[pick]
             download_queue.on_item(ticket, title, index)
-            progress.update(int((index - 1) * 100 / len(chosen)),
+            progress.update(download_queue.run_percent(index, len(chosen), 0),
                             f"{label} — {index} of {len(chosen)}", title)
             stream = _choose_stream(episode, downloadable_only=True, quiet=True,
                                     prefer=prefer)

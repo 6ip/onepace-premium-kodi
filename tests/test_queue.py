@@ -223,6 +223,8 @@ row = q.snapshot()[0]
 print(f"  {row['name']}  |  {row['detail']}  |  {row['pct']}%")
 assert row["name"] == "Season 6", "the episode overwrote the season it belongs to"
 assert "3 of 12" in row["detail"] and "6x03 Arlong Park 03" in row["detail"]
+# Two episodes in, half way through the third: the bar belongs to the run.
+assert row["pct"] == 21, f"the bar showed the episode's own 55%, not {row['pct']}"
 
 # One episode on its own must not be dressed up as a run of many, but its
 # filename does not say which series it is, so the band would sit half empty.
@@ -238,6 +240,49 @@ assert 'condition="String.IsEmpty(Window(Home).Property(pp.dl.detail))"' in (
     harness.ADDON / "resources" / "skins" / "Default" / "1080i"
     / "downloads_manager.xml").read_text(encoding="utf-8"),     "an empty detail line would leave the name stranded at the top"
 print("  a single episode names its series instead  OK")
+
+print()
+print("=== a run's bar fills once, instead of resetting every episode ===")
+fresh()
+job = q.acquire("Season 6", total=12)
+climbing = []
+for index in (1, 6, 12):
+    q.on_item(job, f"6x{index:02d}", index)
+    for pct in (0, 50, 100):
+        q._last_beat = (0, -1)
+        q.beat(job, pct)
+        climbing.append(q.snapshot()[0]["pct"])
+print(f"  episodes 1, 6 and 12 at 0/50/100%: {climbing}")
+assert climbing == sorted(climbing), "the bar went backwards mid-run"
+assert climbing[0] == 0 and climbing[-1] == 100, climbing
+# What the dialog draws has to be the run as well, not the last episode.
+q.publish()
+assert q.xbmcgui.Window(q._HOME).getProperty("pp.dl.percent") == "100"
+
+# A run of one is a single episode, and shows its own progress.
+fresh()
+solo_job = q.acquire("1x01 Romance Dawn")
+q.beat(solo_job, 42)
+assert q.snapshot()[0]["pct"] == 42, "a lone download was scaled like a run"
+assert q.run_of(solo_job) == (), "a lone download read as a run of many"
+print("  and a single download is left alone  OK")
+
+print()
+print("=== the background bar is told the run, not the episode ===")
+DSRC = (harness.ADDON / "lib" / "downloads.py").read_text(encoding="utf-8")
+transfer = DSRC[DSRC.index("def _transfer("):DSRC.index('# Not "Subs"')]
+assert 'progress.update(percent, "Downloading", name)' in transfer,     "a single episode should still be headed plainly"
+# Every other update went through show(), or the season heading it just
+# wrote is overwritten four times a second and never read.
+stray = [line.strip() for line in transfer.splitlines()
+         if "progress.update(" in line and "percent, " not in line
+         and "run_percent(" not in line]
+print(f"  updates that bypass show(): {stray or 'none'}")
+assert not stray, stray
+
+ESRC = (harness.ADDON / "lib" / "episode_routes.py").read_text(encoding="utf-8")
+assert "download_queue.run_percent(index, len(chosen), 0)" in ESRC,     "the run's own bar and the episode's disagree on where the run is"
+print("  one sum, used by the run and by each episode in it  OK")
 
 print()
 print("=== the manager leaves the moving parts to the skin ===")

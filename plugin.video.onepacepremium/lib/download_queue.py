@@ -132,6 +132,23 @@ def acquire(label, progress=None, total=1, detail=""):
             return None
 
 
+def run_percent(index, total, pct):
+    """A run's own progress, so the bar fills once instead of per episode."""
+    place = max(1, index) - 1 + max(0, min(pct, 100)) / 100.0
+    return max(0, min(int(place * 100 / max(1, total)), 100))
+
+
+def run_of(ticket):
+    """(index, total, label) while a run of many is going, or () otherwise."""
+    current = _read(_HOLDER, {})
+    if current.get("id") != ticket:
+        return ()
+    total = current.get("total") or 1
+    if total <= 1:
+        return ()
+    return current.get("index") or 1, total, current.get("label", "")
+
+
 def snapshot():
     """Rows for the manager: the transfer running, then whatever waits."""
     rows = []
@@ -150,9 +167,12 @@ def snapshot():
             line = "Stalled"
         if line:
             detail = f"{detail}  ·  {line}" if detail else line
+        pct = running.get("pct") or 0
+        if total > 1:
+            pct = run_percent(running.get("index") or 1, total, pct)
         rows.append({"ticket": running.get("id", ""),
                      "name": running.get("label", ""), "detail": detail,
-                     "pct": running.get("pct") or 0, "status": "Downloading"})
+                     "pct": pct, "status": "Downloading"})
     for index, entry in enumerate(waiting(), 1):
         rows.append({"ticket": entry.get("id", ""), "name": entry.get("label", ""),
                      "detail": f"{index} in line" if rows else "",
