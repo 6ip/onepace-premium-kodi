@@ -301,7 +301,12 @@ print()
 print("=== the background bar is told the run, not the episode ===")
 DSRC = (harness.ADDON / "lib" / "downloads.py").read_text(encoding="utf-8")
 transfer = DSRC[DSRC.index("def _transfer("):DSRC.index('# Not "Subs"')]
-assert 'progress.update(percent, "Downloading", name)' in transfer,     "a single episode should still be headed plainly"
+assert 'progress.update(percent, "Downloading", said)' in transfer,     "a single episode should still be headed plainly"
+# The bar has to outlive the bytes: subtitles and artwork are fetched after
+# the file is in place, and it used to vanish and leave a silent gap.
+assert "progress.close()" not in transfer,     "the bar closes before the work that follows it is done"
+for step in ('show(100, "Subtitles")', 'show(100, "Artwork")'):
+    assert step in transfer, f"{step} would run with nothing on the screen"
 # Every other update went through show(), or the season heading it just
 # wrote is overwritten four times a second and never read.
 stray = [line.strip() for line in transfer.splitlines()
@@ -381,12 +386,7 @@ q.release(a)
 print()
 print("=== two finishing together take the index one at a time ===")
 fresh(lanes=2)
-# Nothing in flight, so a rescan writing row after row waits on nothing.
-with q.index_turn():
-    assert q._read(q._TURN, {}) == {}, "a rescan would stop for every file"
 one_of_two = q.acquire("1x01")
-with q.index_turn():
-    assert q._read(q._TURN, {}) == {}, "one transfer cannot race itself"
 other = q.acquire("1x02")
 order = []
 with q.index_turn():
@@ -401,11 +401,17 @@ q._write(q._TURN, {"who": "deadbeef", "at": time.time() - q._TURN_STALE - 1})
 with q.index_turn():
     assert q._read(q._TURN, {}).get("who") not in ("deadbeef", None),         "a crash would lock the index until Kodi restarted"
 
-# With one lane the two above cannot both be running, and the lock is a
-# cost with nothing to protect, so the setting turns it off outright.
+# With one lane nothing can race, and the turn costs a real wait each
+# time, so the setting turns it off rather than counting what is running:
+# that count comes from a list that can lose a write of its own.
 S["download_lanes"] = "1"
 with q.index_turn():
     assert q._read(q._TURN, {}) == {}, "a single transfer waited on itself"
+assert "len(running())" not in SRC[SRC.index("def index_turn("):SRC.index("def failed(")],     "whether the turn is taken must not depend on a count that can be wrong"
+# A rescan writes the whole index once rather than a row at a time, which
+# is what kept the turn from costing it a wait per file.
+assert "remember_into(data, entry[" in (
+    harness.ADDON / "lib" / "downloads.py").read_text(encoding="utf-8"),     "a rescan takes a turn for every file it adopts"
 q.release(one_of_two)
 q.release(other)
 print(f"  {order}, and a dead holder is stepped over  OK")

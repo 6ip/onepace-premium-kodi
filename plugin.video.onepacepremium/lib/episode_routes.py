@@ -797,7 +797,8 @@ def download_season(params):
                 skipped += 1
                 log(f"[downloads] no stream to download for {episode_id!r}")
                 continue
-            outcome = download(dict(stream, in_season=True), meta, ticket=ticket)
+            outcome = download(dict(stream, in_season=True), meta,
+                               ticket=ticket, progress=progress)
             if outcome == BLOCKED:
                 # One message beats the same one for every episode left.
                 log(f"[downloads] season download stopped at {episode_id!r}")
@@ -816,6 +817,10 @@ def download_season(params):
     finally:
         progress.close()
         download_queue.release(ticket)
+        # Once, here: each episode redrawing the list spins the screen
+        # every time one lands, and the last redraw is the only one that
+        # shows the whole run.
+        refresh_container()
 
     if stopped:
         _notify_info(f"{label}: stopped after {done}")

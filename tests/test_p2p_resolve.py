@@ -416,9 +416,24 @@ mixed = "http://127.0.0.1:65226/torrents/A1B2c3D4e5F6a7B8c9D0/files/2/serve"
 assert p2p.served_hash(mixed) == "A1B2c3D4e5F6a7B8c9D0"
 xbmc.Player.playing_file = mixed.lower()
 p2p.release_served(mixed)
+
 xbmc.Player.playing_file = ""
 print("  a mixed-case hash is matched against the player, not lowered  OK")
 assert not FakeSession.deleted, "the case of the hash decided the comparison"
+
+# A download of the episode being played reads the very same torrent, so
+# the guard belongs to release itself and not only to whoever stops watching.
+engine()
+xbmc.Player.playing_file = served
+p2p.release("a1b2c3d4e5f6a7b8c9d0")
+print(f"  a download ending while it plays -> deleted: {FakeSession.deleted}")
+assert not FakeSession.deleted,     "the finished download took the torrent out from under the player"
+xbmc.Player.playing_file = ""
+engine()
+p2p.release("a1b2c3d4e5f6a7b8c9d0")
+assert FakeSession.deleted, "and once nothing plays it, it is handed back"
+GUARD = (harness.ADDON / "lib" / "p2p.py").read_text(encoding="utf-8")
+assert GUARD.index("_being_played(info_hash)") < GUARD.index("base = _running_base()"),     "it asks the engine before it asks whether anyone is watching"
 
 print()
 print("=== a switch that is off is answered at once, not waited out ===")

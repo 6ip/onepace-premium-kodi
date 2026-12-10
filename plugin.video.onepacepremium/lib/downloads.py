@@ -373,7 +373,7 @@ def _blocked(response):
     return BLOCKED
 
 
-def download(params, meta=None, ticket=None):
+def download(params, meta=None, ticket=None, progress=None):
     """Fetch one episode to disk, waiting its turn if another is running."""
     url = params.get("video_url", "")
     if not is_downloadable(url):
@@ -411,17 +411,23 @@ def download(params, meta=None, ticket=None):
     if not xbmcvfs.mkdirs(directory) and not xbmcvfs.exists(directory):
         return _gave_up(params, name, "Could not create the download folder")
 
-    progress = xbmcgui.DialogProgressBG()
-    progress.create("Downloading", name)
+    # Kodi swaps between two background bars every two seconds, so a run
+    # lends us the one it already has rather than putting a second up.
+    ours = progress is None
+    if ours:
+        progress = xbmcgui.DialogProgressBG()
+        progress.create("Downloading", name)
     mine = ticket or download_queue.acquire(
         name, progress, detail=params.get("series_name") or "")
     if mine is None:
-        progress.close()
+        if ours:
+            progress.close()
         return CANCELLED
     try:
         return _fetch(params, meta, directory, name, already, progress, mine)
     finally:
-        progress.close()
+        if ours:
+            progress.close()
         if not ticket:
             download_queue.release(mine)
 
@@ -543,14 +549,17 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
     opener, read_timeout = session, _READ_TIMEOUT
     run = download_queue.run_of(ticket)
 
-    def show(percent):
+    def show(percent, doing=""):
         """The bar reads the whole run, not each episode starting over."""
+        said = f"{name}  ·  {doing}" if doing else name
+        if doing:
+            download_queue.beat(ticket, percent, doing)
         if not run:
-            progress.update(percent, "Downloading", name)
+            progress.update(percent, "Downloading", said)
             return
         index, count, label = run
         progress.update(download_queue.run_percent(index, count, percent),
-                        f"{label} — {index} of {count}", name)
+                        f"{label} — {index} of {count}", said)
 
     if torrent:
         # With the slot in hand, so a download that is only queued joins
@@ -564,7 +573,6 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
         served = p2p.resolve(url, for_download=True, narrate=say,
                              stop=lambda: download_queue.cancelled(ticket))
         if not served:
-            progress.close()
             return _gave_up(params, name, "The torrent would not start")
         url, opener = served, p2p.session
         # The engine waits on a stalled piece longer than we were waiting
@@ -575,7 +583,6 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
         response.raise_for_status()
         # Checked before a byte is written: the redirect is the whole answer.
         if error_code(response.url):
-            progress.close()
             return _blocked(response)
         total = int(params.get("video_size") or 0) or int(
             response.headers.get("Content-Length") or 0)
@@ -631,12 +638,10 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
             if not stopped and total:
                 show(100)
     except Exception as exc:
-        progress.close()
         log(f"[downloads] {name!r} failed after {written} bytes: {exc}")
         xbmcvfs.delete(partial)
         return _gave_up(params, name, _why(exc))
 
-    progress.close()
     spent = max(time.monotonic() - started, 0.001)
     log(f"[downloads] {name!r}: {written} bytes in {spent:.1f}s "
         f"({written / spent / 1048576:.1f} MB/s), {updates} progress update(s)")
@@ -679,15 +684,19 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
         # Its folders are ours too, wherever that cut happened to be kept.
         _prune(already, _root_of(already))
 
-    _remember(destination, params, meta, save_subtitles(destination, params),
-              save_artwork(destination, params, meta))
+    show(100, "Subtitles")
+    subtitles = save_subtitles(destination, params)
+    show(100, "Artwork")
+    artwork = save_artwork(destination, params, meta)
+    _remember(destination, params, meta, subtitles, artwork)
     log(f"[downloads] saved {destination!r} ({written} bytes)")
     download_queue.forget_label(name)
     _notify_info(f"Downloaded {name}")
     if not params.get("in_season"):
-        # A season writes one summary for the whole run instead.
+        # A season writes one summary for the whole run instead, and redraws
+        # the list once at the end: a refresh an episode spins the screen.
         write_report(name, [describe(read_index()["files"].get(destination, {}))])
-    refresh_container()
+        refresh_container()
     return OK
 
 
@@ -1160,6 +1169,7 @@ def _orphan_parts():
     """Every .part under a download folder, ours and the artwork's alike."""
     found = _parts_in(_art_dir())
     for root in _roots():
+        found.extend(_parts_in(root))
         try:
             series_dirs, _ = xbmcvfs.listdir(root)
         except Exception as exc:
@@ -1235,8 +1245,9 @@ def rescan(_params=None):
 
     if dead:
         _remove_rows(dead)
-        data = read_index()
         log(f"[rescan] forgot {len(dead)} imported file(s) that had moved")
+    # Whatever the removal left, and the rows below are added into it.
+    data = read_index()
 
     added, unknown = 0, 0
     progress = xbmcgui.DialogProgressBG()
@@ -1259,13 +1270,17 @@ def rescan(_params=None):
             if entry["cut"] and f"{entry['title']} ({entry['cut']})" == real:
                 log(f"[rescan] {real!r} is the title, not a cut")
                 entry["variant"] = ""
-            _remember(entry["path"], _rebuilt(entry, video, meta), meta,
-                      _sidecars(entry["path"]),
-                      _adopted_art(entry["path"], entry["season"]))
+            remember_into(data, entry["path"], _rebuilt(entry, video, meta),
+                          meta, _sidecars(entry["path"]),
+                          _adopted_art(entry["path"], entry["season"]))
             added += 1
     finally:
         # However we leave, the bar must not be left on the screen.
         progress.close()
+    # One write at the end: a read and a write per file is slower, and it
+    # would take a turn at the index for each of them.
+    if added:
+        _write_index(data)
 
     lines = [f"Added {added} of {len(missing)} found"] if missing else []
     if unknown:

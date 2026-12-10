@@ -248,6 +248,7 @@ kodistub._WINDOW_PROPS.clear()
 print()
 print("=== Re-download replaces the copy it was flagged for ===")
 import json as _json
+import os
 
 _WAS = {k: getattr(downloads, k) for k in
         ("read_index", "_write_index", "folder", "save_subtitles", "write_report",
@@ -506,7 +507,7 @@ art_src = SRC[SRC.index("def _fetch_art("):SRC.index("# A public repo")]
 assert "_ART_MAX" in art_src, "a picture of any size would be written"
 assert "timeout=10" in art_src, "a slow server would hold the download open"
 assert "except Exception" in art_src, "a failed picture would fail the download"
-assert SRC.index("_remember(destination, params, meta, save_subtitles") >     SRC.index("xbmcvfs.rename(partial, destination)"),     "artwork would be fetched before the video was safely in place"
+assert SRC.index("artwork = save_artwork(destination, params, meta)") >     SRC.index("xbmcvfs.rename(partial, destination)"),     "artwork would be fetched before the video was safely in place"
 drop = SRC[SRC.index("def _remove(paths)"):SRC.index("def delete(params)")]
 assert drop.index("_drop_artwork(data, row)") < drop.index("_prune(path"),     "rmdir refuses a folder with our pictures still in it"
 print("  fetched after the video lands, cleared before the prune  OK")
@@ -938,6 +939,12 @@ season = season[:season.index("def download_episode(")]
 assert season.count("download_queue.acquire(") == 1, "a season should take the slot once, not per episode"
 assert "ticket=ticket" in season, "each episode would queue behind the season itself"
 assert "finally:" in season and "download_queue.release(ticket)" in season
+# A refresh an episode rebuilds the whole listing while the run is still
+# going, and the screen spins every time one lands.
+assert season.count("refresh_container()") == 1,     "a season redraws the list once, at the end"
+# Indented, so it sits inside the "not in_season" arm: at the outer level it
+# would run for every episode of a run and spin the screen on each one.
+assert dl.count("refresh_container()") == 1 and     chr(10) + " " * 8 + "refresh_container()" in dl,     "an episode of a run refreshes too, and the screen spins on every one"
 assert dl.index("xbmcvfs.rename(partial, destination)") < dl.index("xbmcvfs.delete(backup)"),     "the backup goes before the swap is known to have worked"
 assert dl.index("xbmcvfs.delete(backup)") < dl.index("xbmcvfs.delete(already)"),     "a differently named old cut goes before the new file is in place"
 assert "raise_for_status()" in dl, "a 404 body would be written to disk"
@@ -2326,8 +2333,10 @@ kodistub.Dialog.select = lambda self, heading, items, **k: (
 attempts, verdicts = [], {}
 
 
-def _fake_download(stream, meta=None, ticket=None):
+def _fake_download(stream, meta=None, ticket=None, progress=None):
     attempts.append(stream["video_id"])
+    # The run lends its own bar rather than Kodi swapping between two.
+    assert progress is not None, "a season put up a second background bar"
     return verdicts.get(stream["video_id"], downloads.OK)
 
 
@@ -2907,6 +2916,71 @@ assert again["episode_id"] == "DI_9" and again["series_id"] == "pp_onepacee"
 assert "in_season" not in again,     "retried on its own, it would skip its own summary and the replace prompt"
 _q.forget_failure()
 kodistub._WINDOW_PROPS.clear()
+
+print()
+print("=== two finishing at the same instant both reach the list ===")
+import contextlib
+import json as _json
+import os
+import threading
+import time
+import xbmc
+
+S = store
+_REAL_TURN = _q.index_turn
+_NO_TURN = contextlib.contextmanager(lambda: iter([None]))
+# The stub returns at once, and the settle the turn is built on is a real
+# wait in Kodi. Without it there is nothing to separate two claims.
+_real_abort = xbmc.Monitor.waitForAbort
+xbmc.Monitor.waitForAbort = lambda self, secs=0: (time.sleep(secs), False)[1]
+_INDEX_FILE, _GATE = {}, [None]
+
+
+def _two_at_once(serialised):
+    """Both transfers reach _remember together, which is the case it is for."""
+    _INDEX_FILE.clear()
+    _INDEX_FILE.update({"files": {}, "series": {}})
+    kodistub._WINDOW_PROPS.clear()
+    S["download_lanes"] = "2"
+    _q.index_turn = _REAL_TURN if serialised else _NO_TURN
+    _GATE[0] = threading.Barrier(2)
+
+    def read_index():
+        try:
+            _GATE[0].wait(timeout=5)
+        except threading.BrokenBarrierError:
+            pass
+        time.sleep(0.03)
+        return _json.loads(_json.dumps(_INDEX_FILE))
+
+    def write_index(data):
+        time.sleep(0.03)
+        _INDEX_FILE.clear()
+        _INDEX_FILE.update(data)
+
+    downloads.read_index, downloads._write_index = read_index, write_index
+    rows = [{"episode_id": f"EP{n}", "series_name": "One Pace", "season": "6",
+             "episode": str(n), "episode_title": f"Ep {n}"} for n in (1, 2)]
+    threads = [threading.Thread(target=downloads._remember,
+                                args=(f"C:/dl/6x0{n}.mkv", rows[n - 1]))
+               for n in (1, 2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(20)
+    return sorted(os.path.basename(p) for p in _INDEX_FILE["files"])
+
+
+_loose = [len(_two_at_once(False)) for _ in range(3)]
+_held_turn = [len(_two_at_once(True)) for _ in range(3)]
+print(f"  episodes kept, no turn taken: {_loose}")
+print(f"  episodes kept, turn taken:    {_held_turn}")
+assert _loose == [1, 1, 1], f"the race did not happen, so this proves nothing: {_loose}"
+assert _held_turn == [2, 2, 2],     "one transfer wrote over the other's episode, and it is not in the list"
+xbmc.Monitor.waitForAbort = _real_abort
+_q.index_turn = _REAL_TURN
+kodistub._WINDOW_PROPS.clear()
+S["download_lanes"] = "1"
 
 print()
 print("=== a Kodi killed mid-download leaves a .part, and it is swept ===")

@@ -217,6 +217,12 @@ def release(info_hash):
     """Lets go of a torrent once nobody is reading it any more."""
     if not info_hash:
         return
+    # Asked here rather than only by whoever stops watching: a download of
+    # the episode being played reads the same torrent, and taking it away
+    # when the download ends would stop the episode mid-scene.
+    if _being_played(info_hash):
+        log(f"[p2p] kept {info_hash}, it is still being played")
+        return
     base = _running_base()
     if not base:
         return
@@ -244,6 +250,15 @@ def release(info_hash):
         opened.close()
 
 
+def _being_played(info_hash):
+    """Whether the player is reading this torrent right now."""
+    try:
+        playing = xbmc.Player().getPlayingFile()
+    except Exception:
+        playing = ""
+    return info_hash.lower() in (playing or "").lower()
+
+
 _SERVED = re.compile(r"/torrents/([0-9a-fA-F]{20,})/files/")
 
 
@@ -255,17 +270,7 @@ def served_hash(url):
 
 def release_served(url):
     """Drops what a finished playback was reading, if nothing else plays it."""
-    info_hash = served_hash(url)
-    if not info_hash:
-        return
-    try:
-        playing = xbmc.Player().getPlayingFile()
-    except Exception:
-        playing = ""
-    # A replay of the same episode reads the same torrent; leave it be.
-    if info_hash.lower() in (playing or "").lower():
-        return
-    release(info_hash)
+    release(served_hash(url))
 
 
 def _rate(per_second):

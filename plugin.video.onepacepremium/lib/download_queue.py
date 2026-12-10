@@ -50,7 +50,9 @@ def _read(key, empty):
 
 
 def _write(key, value):
-    xbmcgui.Window(_HOME).setProperty(key, json.dumps(value))
+    # default=str: a failed row carries the stream it was for, and one odd
+    # value in it must not take the download down with it.
+    xbmcgui.Window(_HOME).setProperty(key, json.dumps(value, default=str))
     if key in _DRAWN:
         publish()
 
@@ -341,9 +343,10 @@ def index_turn():
     With one lane that cannot happen, and every other job that touches the
     index waits for the transfers to end, so nothing is taken then.
     """
-    # Asked per file by a rescan, so it costs nothing unless two transfers
-    # really are in flight: with fewer there is nobody to lose a write to.
-    if lanes() <= 1 or len(running()) < 2:
+    # The setting, and nothing else. Counting what is running looks cheaper,
+    # but the count comes from a list that can itself lose a write, and then
+    # neither transfer takes a turn and both write over each other.
+    if lanes() <= 1:
         yield
         return
     token = uuid.uuid4().hex[:8]
