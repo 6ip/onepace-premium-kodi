@@ -2708,17 +2708,27 @@ print("=== no progress bar can be left on the screen ===")
 # Only restarting Kodi clears one, so every bar closes however we leave.
 import ast as _ast
 
+_MAKERS = ("DialogProgressBG", "DialogProgress", "SharedBar")
 for _name in ("downloads.py", "episode_routes.py", "import_folder.py"):
     _tree = _ast.parse((harness.ADDON / "lib" / _name).read_text(encoding="utf-8"))
-    for _fn in [n for n in _ast.walk(_tree) if isinstance(n, _ast.FunctionDef)]:
+    # SharedBar opens and drops Kodi's bar as it changes hands; whoever
+    # built the SharedBar is the one that has to close it, and that is the
+    # function the scan below holds to account.
+    _owned = {n for c in _ast.walk(_tree) if isinstance(c, _ast.ClassDef)
+              and c.name == "SharedBar"
+              for n in _ast.walk(c) if isinstance(n, _ast.FunctionDef)}
+    for _fn in [n for n in _ast.walk(_tree)
+                if isinstance(n, _ast.FunctionDef) and n not in _owned]:
         if not [n for n in _ast.walk(_fn) if isinstance(n, _ast.Call)
-                and getattr(n.func, "attr", "") in ("DialogProgressBG", "DialogProgress")]:
+                and (getattr(n.func, "attr", "") in _MAKERS
+                     or getattr(n.func, "id", "") in _MAKERS)]:
             continue
         _safe = [n for t in _ast.walk(_fn) if isinstance(t, _ast.Try)
                  for s in t.finalbody for n in _ast.walk(s)
                  if isinstance(n, _ast.Call) and getattr(n.func, "attr", "") == "close"]
         print(f"  {_name}:{_fn.name}() closes in a finally: {bool(_safe)}")
         assert _safe, f"{_name}:{_fn.name}() can leave its bar on the screen"
+assert "def close(self)" in SRC and "self.bar.close()" in SRC,     "SharedBar never lets go of Kodi's own bar"
 
 print()
 print("=== what the dialog says while it runs ===")

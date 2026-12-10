@@ -369,19 +369,38 @@ assert "100 MB" in rows[0]["detail"] and "300 MB" in rows[1]["detail"], rows
 assert "_run_key(ticket)" in SRC and "def _run_key(" in SRC
 
 print()
-print("=== the dialog sums them up while several are moving ===")
+print("=== the header counts them and says nothing it cannot mean ===")
 q.publish()
 window = q.xbmcgui.Window(q._HOME)
 summary = (window.getProperty("pp.dl.name"), window.getProperty("pp.dl.detail"),
            window.getProperty("pp.dl.percent"))
 print(f"  {summary}")
-assert summary == ("2 downloading", "5.0 MB/s", "40"), summary
+# A mean of 20 and 60 is 40, which weighs a 4 GB episode and a 300 MB one
+# the same, and falls to the survivor's own figure the moment one lands.
+assert summary == ("2 downloading", "5.0 MB/s", ""), summary
 assert window.getProperty("pp.dl.live") == "2", "the header would undercount"
+print("  no blended percentage, so the bar has nothing to fall back from  OK")
 q.release(b)
 q.publish()
-print(f"  one left: {window.getProperty('pp.dl.name')!r}")
+after = window.getProperty("pp.dl.percent")
+print(f"  one left: {window.getProperty('pp.dl.name')!r} at {after}%")
 assert window.getProperty("pp.dl.name") == "1x01", "it kept summarising one row"
+assert after == "20", after
 q.release(a)
+
+print()
+print("=== the one background bar goes to whoever started first ===")
+fresh(lanes=2)
+first = q.acquire("1x01")
+second = q.acquire("1x02")
+print(f"  first drawn by the one that started first: {q.leads(first)}")
+print(f"  and not by the other:                      {q.leads(second)}")
+assert q.leads(first) and not q.leads(second),     "two background bars, and Kodi swaps between them every two seconds"
+q.release(first)
+print(f"  it lands, so the other takes the bar over: {q.leads(second)}")
+assert q.leads(second), "the one still going would be left with no bar at all"
+q.release(second)
+assert not q.leads(second), "a bar for a transfer that is over"
 
 print()
 print("=== two finishing together take the index one at a time ===")
@@ -493,6 +512,17 @@ assert 'type="progress"' not in skin, "a progress control can only be driven fro
 steps = skin.count("Integer.IsGreaterOrEqual(Window(Home).Property(pp.dl.percent)")
 assert steps >= 10, f"only {steps} steps, the bar would jump"
 print(f"  the bar is {steps} skin-drawn steps, no control touched from python  OK")
+# Each row draws its own, which is why the header needs no average at all.
+rows = skin.count("Integer.IsGreaterOrEqual(ListItem.Property(percent)")
+assert rows >= 2 * steps, f"{rows} row steps for two layouts of {steps}"
+for layout in ("itemlayout", "focusedlayout"):
+    part = skin[skin.index(f"<{layout} "):skin.index(f"</{layout}>")]
+    assert "ListItem.Property(percent)" in part, f"{layout} shows no progress"
+assert "String.IsEqual(ListItem.Property(kind),running)" in skin,     "a waiting or failed row would carry an empty bar"
+# Hidden rather than nought: an empty bar beside "2 downloading" reads as
+# a download that is not moving.
+assert skin.count("!String.IsEmpty(Window(Home).Property(pp.dl.percent))") == 2,     "the header bar and its label stay up with nothing true to show"
+print(f"  and {rows // 2} steps on every row of the queue  OK")
 
 # What the skin reads, the queue has to write.
 reads = set(re.findall(r"Window\(Home\)\.Property\((pp\.dl\.[a-z]+)\)", skin))

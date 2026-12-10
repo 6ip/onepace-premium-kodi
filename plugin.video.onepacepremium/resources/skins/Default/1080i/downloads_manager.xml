@@ -116,6 +116,7 @@
                     <align>right</align>
                     <aligny>center</aligny>
                     <label>[B]$INFO[Window(Home).Property(pp.dl.percent)]%[/B]</label>
+                    <visible>!String.IsEmpty(Window(Home).Property(pp.dl.percent))</visible>
                 </control>
 
                 <control type="label">
@@ -128,6 +129,8 @@
                 </control>
 
                 <control type="group">
+                    <!-- Several at once have no one percentage between them. -->
+                    <visible>!String.IsEmpty(Window(Home).Property(pp.dl.percent))</visible>
                     <!-- Nothing under the name: close the gap it would leave. -->
                     <animation effect="slide" start="0,0" end="0,-30" time="0" condition="String.IsEmpty(Window(Home).Property(pp.dl.detail))">Conditional</animation>
                     <control type="image">
@@ -307,6 +310,133 @@
                         <aligny>center</aligny>
                         <label>$INFO[ListItem.Property(status)]</label>
                     </control>
+                    <!-- This row's own progress: no average can be true for two -->
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>1072</width><height>3</height>
+                        <texture colordiffuse="1AFFFFFF">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(kind),running)</visible>
+                    </control>
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5)</visible>
+                    </control>
+                    <control type="image">
+                        <left>78</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),10)</visible>
+                    </control>
+                    <control type="image">
+                        <left>131</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),15)</visible>
+                    </control>
+                    <control type="image">
+                        <left>185</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),20)</visible>
+                    </control>
+                    <control type="image">
+                        <left>238</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),25)</visible>
+                    </control>
+                    <control type="image">
+                        <left>292</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),30)</visible>
+                    </control>
+                    <control type="image">
+                        <left>346</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),35)</visible>
+                    </control>
+                    <control type="image">
+                        <left>399</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),40)</visible>
+                    </control>
+                    <control type="image">
+                        <left>453</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),45)</visible>
+                    </control>
+                    <control type="image">
+                        <left>506</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),50)</visible>
+                    </control>
+                    <control type="image">
+                        <left>560</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),55)</visible>
+                    </control>
+                    <control type="image">
+                        <left>614</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),60)</visible>
+                    </control>
+                    <control type="image">
+                        <left>667</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),65)</visible>
+                    </control>
+                    <control type="image">
+                        <left>721</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),70)</visible>
+                    </control>
+                    <control type="image">
+                        <left>774</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),75)</visible>
+                    </control>
+                    <control type="image">
+                        <left>828</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),80)</visible>
+                    </control>
+                    <control type="image">
+                        <left>882</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),85)</visible>
+                    </control>
+                    <control type="image">
+                        <left>935</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),90)</visible>
+                    </control>
+                    <control type="image">
+                        <left>989</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
+                    </control>
+                    <control type="image">
+                        <left>1042</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),100)</visible>
+                    </control>
                 </itemlayout>
 
                 <focusedlayout height="68" width="1120">
@@ -346,6 +476,133 @@
                         <align>right</align>
                         <aligny>center</aligny>
                         <label>$INFO[ListItem.Property(status)]</label>
+                    </control>
+                    <!-- This row's own progress: no average can be true for two -->
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>1072</width><height>3</height>
+                        <texture colordiffuse="1AFFFFFF">../media/white.png</texture>
+                        <visible>String.IsEqual(ListItem.Property(kind),running)</visible>
+                    </control>
+                    <control type="image">
+                        <left>24</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5)</visible>
+                    </control>
+                    <control type="image">
+                        <left>78</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),10)</visible>
+                    </control>
+                    <control type="image">
+                        <left>131</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),15)</visible>
+                    </control>
+                    <control type="image">
+                        <left>185</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),20)</visible>
+                    </control>
+                    <control type="image">
+                        <left>238</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),25)</visible>
+                    </control>
+                    <control type="image">
+                        <left>292</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),30)</visible>
+                    </control>
+                    <control type="image">
+                        <left>346</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),35)</visible>
+                    </control>
+                    <control type="image">
+                        <left>399</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),40)</visible>
+                    </control>
+                    <control type="image">
+                        <left>453</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),45)</visible>
+                    </control>
+                    <control type="image">
+                        <left>506</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),50)</visible>
+                    </control>
+                    <control type="image">
+                        <left>560</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),55)</visible>
+                    </control>
+                    <control type="image">
+                        <left>614</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),60)</visible>
+                    </control>
+                    <control type="image">
+                        <left>667</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),65)</visible>
+                    </control>
+                    <control type="image">
+                        <left>721</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),70)</visible>
+                    </control>
+                    <control type="image">
+                        <left>774</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),75)</visible>
+                    </control>
+                    <control type="image">
+                        <left>828</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),80)</visible>
+                    </control>
+                    <control type="image">
+                        <left>882</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),85)</visible>
+                    </control>
+                    <control type="image">
+                        <left>935</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),90)</visible>
+                    </control>
+                    <control type="image">
+                        <left>989</left><top>61</top>
+                        <width>53</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
+                    </control>
+                    <control type="image">
+                        <left>1042</left><top>61</top>
+                        <width>54</width><height>3</height>
+                        <texture colordiffuse="FF81A6C6">../media/white.png</texture>
+                        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),100)</visible>
                     </control>
                 </focusedlayout>
             </control>

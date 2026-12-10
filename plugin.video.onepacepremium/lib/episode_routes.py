@@ -729,8 +729,8 @@ def _season_preference(picks, label):
 def download_season(params):
     """Fetch a whole season, one episode at a time."""
     from . import download_queue
-    from .downloads import (BLOCKED, CANCELLED, OK, download, downloaded_ids,
-                            enabled, imported_ids,
+    from .downloads import (BLOCKED, CANCELLED, OK, SharedBar, download,
+                            downloaded_ids, enabled, imported_ids,
                             mark as _download_mark, write_report)
 
     if not enabled() or not ensure_configured():
@@ -771,13 +771,14 @@ def download_season(params):
         return
 
     done = skipped = failed = in_a_row = 0
-    progress = xbmcgui.DialogProgressBG()
+    progress = SharedBar()
     progress.create(f"Downloading {label}")
     # The run takes the slot once, so a cancel stops the season.
     ticket = download_queue.acquire(label, progress, total=len(chosen))
     if ticket is None:
         progress.close()
         return
+    progress.claim(ticket)
     kodi_monitor = xbmc.Monitor()
     stopped = False
     try:

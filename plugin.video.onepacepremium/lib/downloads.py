@@ -411,11 +411,10 @@ def download(params, meta=None, ticket=None, progress=None):
     if not xbmcvfs.mkdirs(directory) and not xbmcvfs.exists(directory):
         return _gave_up(params, name, "Could not create the download folder")
 
-    # Kodi swaps between two background bars every two seconds, so a run
-    # lends us the one it already has rather than putting a second up.
+    # A run lends us the bar it already has rather than putting a second up.
     ours = progress is None
     if ours:
-        progress = xbmcgui.DialogProgressBG()
+        progress = SharedBar()
         progress.create("Downloading", name)
     mine = ticket or download_queue.acquire(
         name, progress, detail=params.get("series_name") or "")
@@ -423,6 +422,8 @@ def download(params, meta=None, ticket=None, progress=None):
         if ours:
             progress.close()
         return CANCELLED
+    if ours:
+        progress.claim(mine)
     try:
         return _fetch(params, meta, directory, name, already, progress, mine)
     finally:
@@ -430,6 +431,55 @@ def download(params, meta=None, ticket=None, progress=None):
             progress.close()
         if not ticket:
             download_queue.release(mine)
+
+
+class SharedBar:
+    """The one background bar between everything downloading at once.
+
+    Kodi swaps between two of its own background bars every two seconds,
+    which reads as a fault, so whoever started first draws and the next
+    one picks it up when that one is done.
+    """
+
+    def __init__(self):
+        self.bar = None
+        self.ticket = None
+        self.head = "Downloading"
+        self.asked = (0.0, False)
+
+    def claim(self, ticket):
+        """Called once the slot is in hand: until then there is no name."""
+        self.ticket = ticket
+        self.asked = (0.0, False)
+
+    def _mine(self):
+        # Once a second, like the heartbeat: the tick runs four times that.
+        now = time.monotonic()
+        if now - self.asked[0] < 1:
+            return self.asked[1]
+        mine = (download_queue.leads(self.ticket) if self.ticket
+                else not download_queue.busy())
+        self.asked = (now, mine)
+        return mine
+
+    def create(self, head, line=""):
+        self.head = head
+        self.update(0, head, line)
+
+    def update(self, percent, head="", line=""):
+        head = head or self.head
+        if not self._mine():
+            self.close()
+            return
+        if self.bar is None:
+            self.bar = xbmcgui.DialogProgressBG()
+            self.bar.create(head, line)
+        self.bar.update(int(percent), head, line)
+
+    def close(self):
+        if self.bar is not None:
+            self.bar.close()
+            self.bar = None
 
 
 def _size(count):
@@ -554,6 +604,10 @@ def _transfer(params, meta, directory, name, already, progress, ticket,
         said = f"{name}  ·  {doing}" if doing else name
         if doing:
             download_queue.beat(ticket, percent, doing)
+        # One bar for several transfers would otherwise read as the only one.
+        others = len(download_queue.running()) - 1
+        if others > 0:
+            said = f"{said}  ·  +{others} more"
         if not run:
             progress.update(percent, "Downloading", said)
             return

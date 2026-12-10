@@ -118,6 +118,17 @@ def running():
     return live
 
 
+def leads(ticket):
+    """Whether this transfer is the one to draw the background bar.
+
+    Kodi swaps between two of its own background bars every two seconds,
+    so only the transfer that started first puts one up, and the next one
+    takes it over when that one is done.
+    """
+    live = running()
+    return bool(live) and live[0].get("id") == ticket
+
+
 def publish():
     """Flat properties for the skin to read.
 
@@ -126,7 +137,13 @@ def publish():
     """
     live = running()
     if len(live) > 1:
-        name, detail, pct = _together(live)
+        # No one number is true for several at once: a mean ignores how big
+        # each one is, and it falls back when one of them lands. Each row
+        # carries its own, and the header only says how many there are.
+        rate = sum(row.get("rate") or 0 for row in live)
+        name = f"{len(live)} downloading"
+        detail = speed_line(rate) if rate > 0 else ""
+        pct = ""
     elif live:
         row = _row_of(live[0])
         name, detail, pct = row["name"], row["detail"], row["pct"]
@@ -142,15 +159,6 @@ def publish():
     window.setProperty("pp.dl.count", str(len(rows)))
     window.setProperty("pp.dl.live",
                        str(len([r for r in rows if r["kind"] != "failed"])))
-
-
-def _together(live):
-    """Several at once: the sum is what the viewer is actually waiting on."""
-    shown = [_row_of(row) for row in live]
-    rate = sum(row.get("rate") or 0 for row in live)
-    pct = int(sum(row["pct"] for row in shown) / len(shown))
-    return (f"{len(shown)} downloading",
-            speed_line(rate) if rate > 0 else "", pct)
 
 
 def _wait_key(ticket):
