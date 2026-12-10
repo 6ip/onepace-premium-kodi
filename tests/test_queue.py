@@ -185,6 +185,35 @@ assert rows[0]["pct"] == 42 and rows[1]["pct"] == 0
 assert [r["ticket"] for r in rows] == [alpha, "later"], "no ticket, nothing to cancel"
 
 print()
+print("=== the numbers it last reported, until it stops reporting them ===")
+fresh()
+job = q.acquire("1x05 Baratie 05", detail="One Pace")
+q.beat(job, 61, "412 MB of 1.3 GB  ·  8.2 MB/s  ·  2 min left")
+row = q.snapshot()[0]
+print(f"  {row['detail']}")
+assert "8.2 MB/s" in row["detail"] and "One Pace" in row["detail"], row
+
+# A speed from thirty seconds ago is a lie; a transfer gone quiet is not.
+held = q._read(q._HOLDER, {})
+held["beat"] = time.time() - 30
+q._write(q._HOLDER, held)
+row = q.snapshot()[0]
+print(f"  thirty seconds later: {row['detail']}")
+assert "Stalled" in row["detail"], row
+assert "MB/s" not in row["detail"], "it kept claiming a speed it no longer had"
+# Still the running transfer, so the window keeps drawing it.
+assert row["status"] == "Downloading" and row["pct"] == 61
+
+print()
+print("=== anyone waiting is told where they are in the line ===")
+fresh()
+q.acquire("1x05 Baratie 05")
+queue_up({"id": "b", "label": "1x06"}, {"id": "c", "label": "1x07"})
+places = [r["detail"] for r in q.snapshot()[1:]]
+print(f"  {places}")
+assert places == ["1 in line", "2 in line"], places
+
+print()
 print("=== a season row says what cancelling it would stop ===")
 fresh()
 job = q.acquire("Season 6", total=12)

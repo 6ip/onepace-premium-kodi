@@ -151,16 +151,35 @@ assert "onepace_idx" not in sent["uri"]
 assert sent["ignore_duplicate"] == "true", "playing the same thing twice is free"
 
 print()
-print("=== a player gets a buffered start, a download does not wait ===")
+print("=== a download buffers too, or its first read times out on nothing ===")
 buffered = [c for c in FakeSession.calls if c[0] == "put"][0][2]
 print(f"  play     -> buffer={buffered['buffer']}")
 assert buffered["buffer"] == "true"
 
 engine()
-p2p.resolve(held, for_download=True)
+said = []
+p2p.resolve(held, for_download=True, narrate=lambda pct, line: said.append((pct, line)))
 plain = [c for c in FakeSession.calls if c[0] == "put"][0][2]
 print(f"  download -> buffer={plain['buffer']}")
-assert plain["buffer"] == "false", "a download reads it straight through"
+assert plain["buffer"] == "true", (
+    "a download reading a torrent with nothing in it is what timed out")
+# No modal dialog in a download, so the bar it does have is told instead.
+print(f"  narrated: {said[-1] if said else None}")
+assert said, "the download's own progress bar was told nothing"
+assert "seeds" in said[-1][1], said[-1]
+
+print()
+print("=== a download gives up when the queue says it was cancelled ===")
+engine()
+FakeSession.metadata = False
+p2p._META_TIMEOUT = 5
+began = time.time()
+url = p2p.resolve(held, for_download=True, stop=lambda: True)
+took = time.time() - began
+p2p._META_TIMEOUT = 120
+FakeSession.metadata = True
+print(f"  -> {url!r} in {took:.1f}s")
+assert url is None and took < 3, "a cancelled download must not wait it out"
 
 print()
 print("=== with no file index, the biggest file is the episode ===")

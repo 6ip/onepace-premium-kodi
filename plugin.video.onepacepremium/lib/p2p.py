@@ -185,6 +185,19 @@ def session():
     return opened
 
 
+def read_timeout():
+    """How long a stream of the engine's may go quiet before we give up.
+
+    Longer than the engine's own patience with a stalled piece, or we would
+    be calling a download dead while the engine is still working on it.
+    """
+    try:
+        asked = int(xbmcaddon.Addon(SERVICE_ID).getSetting("piece_wait"))
+    except Exception:
+        asked = 0
+    return max(10, asked or 120) + 60
+
+
 def keep_files():
     """Whether the engine should hold on to what it downloaded."""
     try:
@@ -294,9 +307,11 @@ def _json(opened, url, timeout=10):
 class _Wait:
     """A bounded wait on the engine, narrated if there is a dialog for it."""
 
-    def __init__(self, opened, base, info_hash, dialog=None, began=None):
+    def __init__(self, opened, base, info_hash, dialog=None, began=None,
+                 narrate=None, stop=None):
         self.opened, self.base, self.hash = opened, base, info_hash
         self.dialog = dialog
+        self.narrate, self.stop = narrate, stop
         self.monitor = xbmc.Monitor()
         self.torrent = None
         self.began = began or time.time()
@@ -317,16 +332,23 @@ class _Wait:
         return ", ".join(parts + [_peers_line(self.torrent)])
 
     def say(self, percent, label):
+        line = _peers_line(self.torrent, self.since())
+        percent = max(0, min(percent, 100))
         if self.dialog:
-            self.dialog.update(
-                max(0, min(percent, 100)),
-                f"{label}\n{_peers_line(self.torrent, self.since())}")
+            self.dialog.update(percent, f"{label}\n{line}")
+        elif self.narrate:
+            self.narrate(percent, line)
+
+    def cancelled(self):
+        if self.dialog and self.dialog.iscanceled():
+            return True
+        return bool(self.stop and self.stop())
 
     def until(self, ready, label, seconds):
         """Polls once a second until ready() says so, or we run out."""
         deadline = time.time() + seconds
         while time.time() < deadline:
-            if self.dialog and self.dialog.iscanceled():
+            if self.cancelled():
                 log("[p2p] the viewer cancelled")
                 return False
             self.torrent = _json(
@@ -390,7 +412,7 @@ def _pick_file(files, wanted_idx):
     return max(files, key=lambda f: f.get("length") or 0)
 
 
-def resolve(url, for_download=False):
+def resolve(url, for_download=False, narrate=None, stop=None):
     """A deferred URL turned into one a player or our downloader can read."""
     # Checked here too: a widget, a resume point or the download queue can
     # hand us one of these long after the setting that made it was turned off.
@@ -422,7 +444,7 @@ def resolve(url, for_download=False):
         if not for_download:
             dialog = xbmcgui.DialogProgress()
             dialog.create(ADDON_NAME, name)
-        wait = _Wait(opened, base, info_hash, dialog, began)
+        wait = _Wait(opened, base, info_hash, dialog, began, narrate, stop)
         wait.mark("added")
 
         # A magnet carries no file list, so asking for one before the swarm
@@ -438,19 +460,19 @@ def resolve(url, for_download=False):
             log("[p2p] the torrent holds no files we could play")
             return None
 
-        # Buffering only matters for a player; a download reads straight on.
+        # A download buffers too: its first read would otherwise sit on a
+        # file with nothing in it and time out before a piece arrived.
         opened.put(
             base + f"/torrents/{info_hash}/files/{chosen['id']}/download",
-            params={"buffer": "false" if for_download else "true"}, timeout=20)
+            params={"buffer": "true"}, timeout=20)
         # A torrent with no file chosen yet looks complete to the engine,
         # which pauses it, and a paused torrent downloads nothing at all.
         opened.put(base + f"/torrents/{info_hash}/resume", timeout=20)
 
-        if not for_download:
-            label = chosen.get("name") or chosen.get("path") or "Torrent"
-            if not _await_buffer(wait, chosen["id"], label):
-                return None
-            wait.mark("buffer")
+        label = chosen.get("name") or chosen.get("path") or "Torrent"
+        if not _await_buffer(wait, chosen["id"], label):
+            return None
+        wait.mark("buffer")
         served = f"{base}/torrents/{info_hash}/files/{chosen['id']}/serve"
     except Exception as exc:
         log(f"[p2p] could not resolve the torrent: {exc}")

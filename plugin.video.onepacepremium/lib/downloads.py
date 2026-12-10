@@ -25,6 +25,11 @@ _CHUNK = 1024 * 256
 # Four times a second is past what the eye catches, and a quarter of a second
 # is still a prompt answer to Cancel.
 _TICK = 0.25
+# How long a debrid link may go quiet before we call it off. The engine
+# gets longer than this: see p2p.read_timeout().
+_READ_TIMEOUT = 30
+# A stalled transfer asks for the rest of the file this many times.
+_RETRIES = 3
 _ILLEGAL = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 # Anything else we cannot fetch ourselves, like an Elementum magnet. A
@@ -420,28 +425,135 @@ def download(params, meta=None, ticket=None):
             download_queue.release(mine)
 
 
+def _size(count):
+    """Bytes as something a person reads at a glance."""
+    if count >= 1024 ** 3:
+        return f"{count / 1024 ** 3:.1f} GB"
+    return f"{count / 1024 ** 2:.0f} MB"
+
+
+def _left(seconds):
+    if seconds >= 5400:
+        return f"{seconds / 3600:.0f} h left"
+    if seconds >= 90:
+        return f"{seconds / 60:.0f} min left"
+    return f"{max(1, int(seconds))} s left"
+
+
+class _Speed:
+    """Bytes a second over the last few seconds, not since the beginning."""
+
+    def __init__(self, window=10.0):
+        self.window = window
+        self.samples = []
+
+    def add(self, when, written):
+        self.samples.append((when, written))
+        while len(self.samples) > 1 and when - self.samples[0][0] > self.window:
+            self.samples.pop(0)
+
+    def rate(self):
+        if len(self.samples) < 2:
+            return 0
+        (first, start), (last, end) = self.samples[0], self.samples[-1]
+        return (end - start) / (last - first) if last > first else 0
+
+
+def _progress_line(written, total, rate):
+    """Where the transfer is, in one line."""
+    so_far = f"{_size(written)} of {_size(total)}" if total else _size(written)
+    if rate <= 0:
+        return so_far
+    speed = (f"{rate / 1024 ** 2:.1f} MB/s" if rate >= 1024 ** 2
+             else f"{rate / 1024:.0f} KB/s")
+    line = f"{so_far}  ·  {speed}"
+    if total and written < total:
+        line += f"  ·  {_left((total - written) / rate)}"
+    return line
+
+
+def _why(exc):
+    """A failure in words. Nobody reads a stack of connection pool text."""
+    kind = type(exc).__name__
+    if "Timeout" in kind:
+        return "Nothing came through for a while, so the download stopped"
+    if any(word in kind for word in ("Connection", "Chunked", "Protocol")):
+        return "The connection dropped"
+    return f"Download failed: {exc}"
+
+
+def _resumable(exc):
+    """Whether asking for the rest of the file is worth a try."""
+    kind = type(exc).__name__
+    return any(word in kind for word in
+               ("Timeout", "Connection", "Chunked", "Protocol"))
+
+
+def _range_start(header):
+    """Where a 206 says its bytes begin, or -1 if it does not say."""
+    found = re.search(r"bytes\s+(\d+)-", header or "")
+    return int(found.group(1)) if found else -1
+
+
+def _rest_of(opener, url, at, read_timeout):
+    """The file from `at` onwards, or None if the server will not do that."""
+    try:
+        answer = opener().get(url, stream=True, timeout=(10, read_timeout),
+                              headers={"Range": f"bytes={at}-"})
+    except Exception as exc:
+        log(f"[downloads] could not ask for the rest: {exc}")
+        return None
+    if answer.status_code != 206 or _range_start(
+            answer.headers.get("Content-Range")) != at:
+        # No Range support, so there is nothing to carry on from.
+        log(f"[downloads] the rest was refused ({answer.status_code})")
+        answer.close()
+        return None
+    return answer
+
+
 def _fetch(params, meta, directory, name, already, progress, ticket):
     """The transfer itself, with the download slot already held."""
     url = params.get("video_url", "")
+    torrent = p2p.info_hash_of(url) if p2p.is_deferred(url) else ""
+    try:
+        return _transfer(params, meta, directory, name, already, progress,
+                         ticket, url, torrent)
+    finally:
+        # However it went, our own copy is the one that matters now.
+        p2p.release(torrent)
+
+
+def _transfer(params, meta, directory, name, already, progress, ticket,
+              url, torrent):
     destination = directory + name
     # Beside the real name, so a failed swap cannot destroy the copy.
     partial = destination + ".part"
     monitor = xbmc.Monitor()
     written, total, stopped = 0, 0, False
     started, last_tick, updates = time.monotonic(), 0.0, 0
-    opener = session
-    torrent = p2p.info_hash_of(url) if p2p.is_deferred(url) else ""
-    if p2p.is_deferred(url):
+    opener, read_timeout = session, _READ_TIMEOUT
+    if torrent:
         # With the slot in hand, so a download that is only queued joins
         # no swarm and holds no peers.
-        served = p2p.resolve(url, for_download=True)
+        def say(_pct, line):
+            # Held at nothing: the buffer's own percentage is not the file's,
+            # and a bar that fills and empties again reads as a fault.
+            progress.update(0, "Downloading", name)
+            download_queue.beat(ticket, 0, f"Buffering  ·  {line}")
+
+        served = p2p.resolve(url, for_download=True, narrate=say,
+                             stop=lambda: download_queue.cancelled(ticket))
         if not served:
             progress.close()
             _notify_error("The torrent would not start")
             return FAILED
         url, opener = served, p2p.session
+        # The engine waits on a stalled piece longer than we were waiting
+        # on the engine, which is what used to end a download mid-file.
+        read_timeout = p2p.read_timeout()
     try:
-        response = opener().get(url, stream=True, timeout=30)
+        response = opener().get(url, stream=True, timeout=(10, read_timeout))
         response.raise_for_status()
         # Checked before a byte is written: the redirect is the whole answer.
         if error_code(response.url):
@@ -449,34 +561,61 @@ def _fetch(params, meta, directory, name, already, progress, ticket):
             return _blocked(response)
         total = int(params.get("video_size") or 0) or int(
             response.headers.get("Content-Length") or 0)
+        attempts = 0
+        speed = _Speed()
         with xbmcvfs.File(partial, "w") as handle:
-            for chunk in response.iter_content(chunk_size=_CHUNK):
-                if monitor.abortRequested():
-                    raise InterruptedError("Kodi is shutting down")
-                if download_queue.cancelled(ticket):
-                    # Not straight out: the part file is still open. Asked
-                    # every chunk: a cancel should land at once.
-                    stopped = True
-                    break
-                if not chunk:
+            while True:
+                try:
+                    for chunk in response.iter_content(chunk_size=_CHUNK):
+                        if monitor.abortRequested():
+                            raise InterruptedError("Kodi is shutting down")
+                        if download_queue.cancelled(ticket):
+                            # Not straight out: the part file is still open.
+                            # Asked every chunk: a cancel should land at once.
+                            stopped = True
+                            break
+                        if not chunk:
+                            continue
+                        handle.write(bytearray(chunk))
+                        written += len(chunk)
+                        now = time.monotonic()
+                        if now - last_tick >= _TICK:
+                            last_tick = now
+                            speed.add(now, written)
+                            # A short Content-Length would pass 100.
+                            pct = min(100, int(written * 100 / total)) if total else 0
+                            progress.update(pct, "Downloading", name)
+                            download_queue.beat(
+                                ticket, pct,
+                                _progress_line(written, total, speed.rate()))
+                            updates += 1
+                except Exception as exc:
+                    # No beat here: the row going quiet is what the manager
+                    # reads as stalled, and a retry that works clears it.
+                    if attempts >= _RETRIES or not _resumable(exc) or not written:
+                        raise
+                    attempts += 1
+                    log(f"[downloads] {name!r} stalled at {written} bytes "
+                        f"({type(exc).__name__}), asking for the rest")
+                    # Let go of the dead one first: the engine keeps a reader
+                    # open for every request that is still standing.
+                    try:
+                        response.close()
+                    except Exception:
+                        pass
+                    carry_on = _rest_of(opener, url, written, read_timeout)
+                    if carry_on is None:
+                        raise
+                    response = carry_on
                     continue
-                handle.write(bytearray(chunk))
-                written += len(chunk)
-                now = time.monotonic()
-                if total and now - last_tick >= _TICK:
-                    last_tick = now
-                    # A short Content-Length would pass 100; Kodi refuses.
-                    pct = min(100, int(written * 100 / total))
-                    progress.update(pct, "Downloading", name)
-                    download_queue.beat(ticket, pct)
-                    updates += 1
+                break
             if not stopped and total:
                 progress.update(100, "Downloading", name)
     except Exception as exc:
         progress.close()
         log(f"[downloads] {name!r} failed after {written} bytes: {exc}")
         xbmcvfs.delete(partial)
-        _notify_error(f"Download failed: {exc}")
+        _notify_error(_why(exc))
         return FAILED
 
     progress.close()
@@ -533,8 +672,6 @@ def _fetch(params, meta, directory, name, already, progress, ticket):
         # A season writes one summary for the whole run instead.
         write_report(name, [describe(read_index()["files"].get(destination, {}))])
     refresh_container()
-    # Our own copy is written, so the engine's duplicate is dead weight.
-    p2p.release(torrent)
     return OK
 
 

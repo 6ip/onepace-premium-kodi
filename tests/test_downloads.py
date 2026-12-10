@@ -2712,4 +2712,152 @@ for _name in ("downloads.py", "episode_routes.py", "import_folder.py"):
         assert _safe, f"{_name}:{_fn.name}() can leave its bar on the screen"
 
 print()
+print("=== what the dialog says while it runs ===")
+print(f"  {downloads._progress_line(432013312, 1431655765, 8_600_000)}")
+assert downloads._progress_line(432013312, 1431655765, 8_600_000) == (
+    "412 MB of 1.3 GB  ·  8.2 MB/s  ·  2 min left")
+# No total to go by, and nothing arriving yet: say what is true, not nothing.
+assert downloads._progress_line(1_048_576, 0, 0) == "1 MB"
+print(f"  {downloads._progress_line(1_048_576, 0, 0)}")
+# A thin swarm reads as 0.0 MB/s, which looks like a fault rather than slow.
+slow = downloads._progress_line(1_048_576, 10_485_760, 320_000)
+print(f"  {slow}")
+assert "312 KB/s" in slow, slow
+for seconds, want in ((45, "45 s left"), (200, "3 min left"), (7200, "2 h left")):
+    assert downloads._left(seconds) == want, (seconds, downloads._left(seconds))
+
+print()
+print("=== a failure is said in words, not in exception text ===")
+
+
+class ReadTimeout(Exception):
+    pass
+
+
+class ConnectionError(Exception):
+    pass
+
+
+for exc, want in ((ReadTimeout("read timed out"), "Nothing came through"),
+                  (ConnectionError("broken pipe"), "The connection dropped")):
+    said = downloads._why(exc)
+    print(f"  {type(exc).__name__:<16} -> {said}")
+    assert want in said, said
+    assert "timed out" not in said or "Nothing" in said
+    assert downloads._resumable(exc), "both of these are worth another ask"
+assert not downloads._resumable(ValueError("nonsense")), (
+    "a bug of ours is not something to retry")
+assert downloads._range_start("bytes 400-999/1000") == 400
+assert downloads._range_start("") == -1
+
+print()
+print("=== a transfer that goes quiet asks for the rest, and keeps the part ===")
+
+
+class _Part:
+    """One answer: the first dies mid-file, a Range ask serves the rest."""
+
+    def __init__(self, server, start):
+        self.server, self.start = server, start
+        self.url = "https://srv/real.mkv"
+        self.headers = {"Content-Length": str(server.total - start)}
+        self.status_code = 200
+        if start:
+            self.status_code = 206 if server.ranges else 200
+            self.headers["Content-Range"] = (
+                f"bytes {start}-{server.total - 1}/{server.total}")
+
+    def raise_for_status(self):
+        pass
+
+    def close(self):
+        pass
+
+    def iter_content(self, chunk_size=0):
+        if self.start == 0:
+            yield b"x" * self.server.die_at
+            raise ReadTimeout("nothing came through")
+        yield b"x" * (self.server.total - self.start)
+
+
+class _Server:
+    total, die_at, ranges = 1000, 400, True
+
+    def __init__(self):
+        self.asked = []
+
+    def get(self, url, stream=False, timeout=None, headers=None, **kwargs):
+        asked = (headers or {}).get("Range", "")
+        self.asked.append((asked, timeout))
+        return _Part(self, downloads._range_start(asked.replace("=", " ") + "-")
+                     if asked else 0)
+
+
+_wrote = []
+
+
+class _Counting(_Handle):
+    def write(self, blob):
+        _wrote.append(len(blob))
+        return True
+
+
+def _run(ranges=True, deferred=False):
+    _wrote.clear()
+    server = _Server()
+    server.ranges = ranges
+    downloads.read_index = lambda: {"files": {}, "series": {}}
+    downloads._write_index = lambda data: None
+    downloads.folder = lambda: "C:/dl/"
+    downloads.xbmcvfs.File = lambda p, mode="r": _Counting()
+    downloads.xbmcvfs.exists = lambda p: False
+    downloads.xbmcvfs.delete = lambda p: True
+    downloads.xbmcvfs.mkdirs = lambda p: True
+    downloads.xbmcvfs.rename = lambda a, b: True
+    downloads.session = lambda: server
+    kodistub.recorder.reset()
+    fields = {"video_url": "https://srv/real.mkv", "episode_id": "DI_4",
+              "series_name": "One Pace", "episode_title": "T", "season": "1",
+              "episode": "4", "filename": "x.mkv", "video_size": server.total}
+    return downloads.download(fields), server
+
+
+status, server = _run()
+# The index and the sidecars write through the same stub, so only the first
+# two writes are the video: what arrived before the stall, and the rest.
+print(f"  -> {status}, wrote {_wrote[:2]} of {server.total} bytes, asks: "
+      f"{[a for a, _ in server.asked]}")
+assert status == downloads.OK, "a stall used to throw the whole file away"
+assert _wrote[:2] == [400, 600], "the rest of the file never arrived"
+assert server.asked[1][0] == "bytes=400-", server.asked
+# The engine is given longer than a debrid link, because it is slower by
+# nature and gives up on a stalled piece after two minutes itself.
+assert server.asked[0][1] == (10, downloads._READ_TIMEOUT), server.asked[0]
+
+status, server = _run(ranges=False)
+said = [m for m, _ in kodistub.recorder.notifications]
+print(f"  no Range support -> {status}, {said}")
+assert status == downloads.FAILED, "stitching a file the server reopened at 0"
+assert any("Nothing came through" in m for m in said), said
+
+print()
+print("=== a torrent download hands the torrent back however it ends ===")
+_real = (downloads.p2p.is_deferred, downloads.p2p.info_hash_of,
+         downloads.p2p.resolve, downloads.p2p.release)
+let_go = []
+downloads.p2p.is_deferred = lambda url: True
+downloads.p2p.info_hash_of = lambda url: "abc123"
+downloads.p2p.resolve = lambda url, **k: None
+downloads.p2p.release = lambda h: let_go.append(h)
+try:
+    status, _ = _run()
+    print(f"  the torrent would not start -> {status}, let go of {let_go}")
+    assert status == downloads.FAILED
+    assert let_go == ["abc123"], (
+        "a torrent nobody will read holds one of the engine's slots")
+finally:
+    (downloads.p2p.is_deferred, downloads.p2p.info_hash_of,
+     downloads.p2p.resolve, downloads.p2p.release) = _real
+
+print()
 print("all assertions passed")

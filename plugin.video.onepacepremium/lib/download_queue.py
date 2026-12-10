@@ -17,6 +17,8 @@ _CANCEL = "onepace.dl.cancel"
 _STALE = 90
 # A waiter beats every time round its loop, so this is many turns of silence.
 _WAIT_STALE = 15
+# A transfer that has not said anything for this long is not moving.
+_QUIET = 10
 # Two can read an empty slot, so the winner is who it still names.
 _SETTLE = 0.15
 
@@ -141,25 +143,34 @@ def snapshot():
             # A season: say which episode, and how far through the run it is.
             place = f"{running.get('index') or 1} of {total}"
             detail = f"{place}  ·  {detail}" if detail else place
+        # What it said last, unless it has not said anything for a while:
+        # a frozen speed reads as a lie, where "Stalled" reads as the truth.
+        line = running.get("line") or ""
+        if time.time() - running.get("beat", 0) > _QUIET:
+            line = "Stalled"
+        if line:
+            detail = f"{detail}  ·  {line}" if detail else line
         rows.append({"ticket": running.get("id", ""),
                      "name": running.get("label", ""), "detail": detail,
                      "pct": running.get("pct") or 0, "status": "Downloading"})
-    for entry in waiting():
+    for index, entry in enumerate(waiting(), 1):
         rows.append({"ticket": entry.get("id", ""), "name": entry.get("label", ""),
-                     "detail": "", "pct": 0, "status": "Waiting"})
+                     "detail": f"{index} in line" if rows else "",
+                     "pct": 0, "status": "Waiting"})
     return rows
 
 
-def beat(ticket, pct):
+def beat(ticket, pct, line=""):
     """Keep the slot alive and say how far along it is."""
     global _last_beat
     now = time.time()
-    if pct == _last_beat[1] and now - _last_beat[0] < 5:
+    # Once a second: each write redraws the manager, and nobody reads faster.
+    if now - _last_beat[0] < 1:
         return
     current = _read(_HOLDER, {})
     if current.get("id") != ticket:
         return
-    current.update(pct=pct, beat=now)
+    current.update(pct=pct, line=line, beat=now)
     _write(_HOLDER, current)
     _last_beat = (now, pct)
 
