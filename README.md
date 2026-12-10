@@ -2,13 +2,13 @@
 
 Watch the complete One Pace catalog in Kodi through your Debrid service, or over P2P.
 
-**Requirements:** Kodi 19 (Matrix) or newer, and either an account with any of ten supported Debrid services or [Elementum](#torrent-support-elementum) to play over P2P.
+**Requirements:** Kodi 19 (Matrix) or newer, and either an account with any of ten supported Debrid services or the [One Pace P2P Engine](#torrent-support-p2p) to play over P2P.
 
 ## What you get
 
 - **The whole One Pace catalog:** every arc, with episode titles, plots, air dates, cast and artwork.
 - **Alternative edits:** Muhn Pace (English dub for arcs One Pace hasn't dubbed), Onigashima Paced, and Shaved Egghead & Kuma Cut fill in what One Pace doesn't cover yet.
-- **Debrid or P2P:** stream through your Debrid service, or leave it unconfigured and play over torrents (needs Elementum).
+- **Debrid or P2P:** stream through your Debrid service, or leave it unconfigured and play over torrents.
 - **Keep episodes on your device:** download one episode or a whole season, and watch without a connection.
 - **Import episodes you already have:** point it at a folder and it recognizes them. Your files are never moved, renamed or deleted.
 - **Posters and thumbnails saved next to your episodes**, so your library looks right offline too.
@@ -132,7 +132,7 @@ The repository is now installed. Next, use it to install the One Pace Addon add-
 
 Wait a few seconds for the add-on to download. You'll see a notification when the installation is complete.
 
-One Pace Addon is now installed on Kodi. Next, set up a Debrid account, or use P2P with Elementum (see [Torrent support](#torrent-support-elementum)), so the add-on can find video sources.
+One Pace Addon is now installed on Kodi. Next, set up a Debrid account, or play over P2P (see [Torrent support](#torrent-support-p2p)), so the add-on can find video sources.
 
 **15.** Press the **Configure** button.
 
@@ -163,17 +163,17 @@ Once installed, link the add-on to your account:
 
 > You can also open the configuration page manually, click **Setup Kodi** from the install menu, and enter the code shown in Kodi.
 
-> If you skip the configuration, the add-on plays over P2P, which needs Elementum installed.
+> If you skip the configuration, the add-on plays over P2P, and offers to install the engine it needs the first time you press play.
 
-## Torrent support (Elementum)
+## Torrent support (P2P)
 
-Debrid streams work out of the box. Elementum is needed for P2P, including when the add-on is left unconfigured.
+Debrid streams work out of the box. Torrents need the **One Pace P2P Engine**, a companion add-on in this repository.
 
-Elementum is an add-on that plays torrents in Kodi. Here is an [install guide](https://howtomediacenter.com/en/install-elementum-kodi/).
+Press play on an episode with no Debrid account set up and the add-on offers to install it. That is the only step. The engine then fetches a small torrent library for your device by itself.
 
-1. Go to **https://elementum.surge.sh/** and download the **Universal** version under *Elementum Downloads*.
-2. In Kodi, go to **Add-ons** > **Install from zip file** and select the downloaded zip.
-3. Elementum is now installed and ready for torrent playback.
+Its settings are under **Add-ons** > **My add-ons** > **Services** > **One Pace P2P Engine** > **Configure**, and the defaults are the ones to leave alone. **Show engine status** says what it has installed, whether it is running, and where it keeps its files.
+
+An episode is handed back as soon as you stop watching, so nothing piles up on your device. **Where files are kept** follows your download folder.
 
 P2P shows your IP to other peers, so a VPN is recommended.
 
@@ -181,7 +181,7 @@ P2P shows your IP to other peers, so a VPN is recommended.
 
 ## Development and building
 
-The add-on IDs are `plugin.video.onepacepremium` and `repository.onepacepremium`. They keep the old name on purpose, so existing installs continue to receive updates.
+The add-on IDs are `plugin.video.onepacepremium`, `service.onepace.p2p` and `repository.onepacepremium`. The video add-on and the repository keep their old names on purpose, so existing installs continue to receive updates.
 
 ```sh
 make        # Build the add-on, the repository and the landing page
@@ -209,6 +209,9 @@ dist/
 ├── plugin.video.onepacepremium/
 │   ├── addon.xml
 │   └── plugin.video.onepacepremium-X.Y.Z.zip   # what Kodi updates from
+├── service.onepace.p2p/
+│   ├── addon.xml
+│   └── service.onepace.p2p-X.Y.Z.zip           # the torrent engine
 ├── repository.onepacepremium/
 │   ├── addon.xml
 │   └── repository.onepacepremium-X.Y.Z.zip

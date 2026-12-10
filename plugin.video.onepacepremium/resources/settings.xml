@@ -32,7 +32,8 @@
         <setting type="sep" />
         <setting type="lsep" label="Engine" />
         <setting label="Engine Settings" id="open_p2p_settings" type="action" enable="eq(-3,true)" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/open_engine.py)" />
-        <setting label="Engine On Another Machine" id="p2p_engine_url" type="text" default="" enable="eq(-4,true)" />
+        <setting label="Engine On Another Device (optional)" id="p2p_engine_url" type="text" default="" enable="eq(-4,true)" />
+        <setting type="lsep" label="Leave empty unless the engine runs on a NAS or another box" />
         <setting type="sep" />
         <setting type="lsep" label="Elementum" />
         <setting label="Check Availability" id="setup_elementum" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/setup_elementum.py)" />

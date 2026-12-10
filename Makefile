@@ -14,8 +14,6 @@ all: clean
 	@$(MAKE) build-zip ID=$(ADDON) VER=$(V_ADDON) IS_ADDON=1 WITH_SHOTS=1 --no-print-directory
 	@$(MAKE) build-zip ID=$(P2P)   VER=$(V_P2P)   IS_ADDON=1 --no-print-directory
 	@$(MAKE) build-zip ID=$(REPO)  VER=$(V_REPO) --no-print-directory
-	@echo "🔗 Fetching third-party add-ons..."
-	@python3 fetch_vendored.py
 	@echo "📦 Generating repository index..."
 	@python3 generate_repository.py
 	@cp $(DIST)/$(REPO)/$(REPO)-$(V_REPO).zip $(DIST)/$(REPO)-$(V_REPO).zip
