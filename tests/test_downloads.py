@@ -910,10 +910,10 @@ _api._fetch_provider_meta = _was_meta
 downloads._profile = _was_profile
 
 upd = SRC[SRC.index("def check_updates("):SRC.index("def _prune(")]
-assert "refresh_artwork(progress)" in upd, "Check for Updates ignores the pictures"
+assert "refresh_artwork(progress)" in upd, "Check Your Copies ignores the pictures"
 assert upd.index("_write_index(data)") < upd.index("refresh_artwork("),     "the release findings would be overwritten by the artwork pass"
 assert "picture(s) had changed" in upd, "the summary would not mention them"
-print("  and Check for Updates asks about them too  OK")
+print("  and Check Your Copies asks about them too  OK")
 
 
 for _k, _v in _WAS.items():

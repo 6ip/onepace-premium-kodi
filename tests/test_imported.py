@@ -140,7 +140,7 @@ print("  a download writes False, an import writes True  OK")
 
 print()
 print("=== the list says which kind each one is ===")
-# The two behave differently on Delete and on Check for Updates, so the mark
+# The two behave differently on Delete and on Check Your Copies, so the mark
 # has to say which is which before somebody presses anything.
 fresh()
 store["download_marker"] = "true"

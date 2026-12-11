@@ -318,7 +318,7 @@ print()
 print("=== our own downloads are never adopted as somebody else's ===")
 # Choosing a parent of our download folder is a fair thing to want. Walking
 # into it would mark our own files imported, and Delete would then stop
-# deleting them while Check for Updates skipped them for good.
+# deleting them while Check Your Copies skipped them for good.
 PARENT = "D:/Media/"
 OURS_DIR = "D:/Media/One Pace Premium/"
 TREE[PARENT] = (["One Pace Premium", "Mine"], [])

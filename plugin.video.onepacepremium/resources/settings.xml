@@ -93,7 +93,7 @@
         <setting type="lsep" label="More than one splits your connection, and a season still goes one by one" />
         <setting type="sep" />
         <setting type="lsep" label="Maintenance" />
-        <setting label="Check for Updates" id="check_updates" type="action" enable="eq(-24,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=check_updates)" />
+        <setting label="Check Your Copies" id="check_updates" type="action" enable="eq(-24,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=check_updates)" />
         <setting label="Last Download Summary" id="show_download_report" type="action" enable="eq(-25,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=show_download_report)" />
     </category>
     <category label="Tools">

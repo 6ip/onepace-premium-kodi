@@ -1517,7 +1517,7 @@ def check_updates(_params=None):
     held = [(path, meta) for path, meta in data["files"].items()
             if meta.get("episode_id") and not meta.get("imported")]
     if not held:
-        _said("Check for Updates", "Nothing downloaded yet")
+        _said("Check Your Copies", "Nothing downloaded yet")
         return
 
     progress = xbmcgui.DialogProgressBG()
@@ -1528,7 +1528,7 @@ def check_updates(_params=None):
     except Exception as exc:
         progress.close()
         log(f"[updates] could not read the file list: {exc}")
-        _said("Check for Updates", "Could not check for updates")
+        _said("Check Your Copies", "Could not read the file list")
         return
 
     try:
@@ -1574,7 +1574,8 @@ def check_updates(_params=None):
     if failed:
         lines.append(f"{failed} could not be checked")
     write_report("Checked downloads", lines)
-    _said("Check for Updates", f"{changed} update(s) found" if changed else "Everything is current")
+    _said("Check Your Copies",
+          f"{changed} re-released" if changed else "Everything is current")
     refresh_container()
 
 
@@ -2468,7 +2469,7 @@ def list_manage(params=None):
              "Add episodes you already have, from anywhere on your disk."),
         _job("Rescan Download Folder", build_url("rescan_downloads"),
              "Find downloads the list has lost, and forget ones that moved."),
-        _job("Check for Updates", build_url("check_updates"),
+        _job("Check Your Copies", build_url("check_updates"),
              "See which downloads One Pace has re-released since."),
         _job("Fetch Missing Artwork", build_url("fetch_artwork"),
              "Keep the posters and thumbnails beside what you already have."),
