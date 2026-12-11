@@ -13,10 +13,12 @@ D = harness.dialog()
 # before saying what the viewer answered: our own engine, or Elementum.
 SERVICE = [False]
 ELEMENTUM = [True]
+# Held before the stubs go on, so the block at the end can try the real ones.
+REAL = (p2p.service_installed, p2p.service_enabled)
 p2p.service_installed = lambda: SERVICE[0]
-# Installed and switched on are separate questions; this suite is about the
-# first, so the engine's own switch is left on throughout.
 p2p.service_enabled = lambda: SERVICE[0]
+# Kodi's own switch follows the add-on being there; the engine's does not.
+p2p.streaming_on = lambda: True
 utils.is_elementum_installed_and_enabled = lambda: ELEMENTUM[0]
 
 # The three buttons arrive as customlabel, nolabel, yeslabel and come back as
@@ -91,6 +93,19 @@ got, rec, left = ask([2], elementum=False)
 print(f"  'Configure' instead -> {got}, settings opened: "
       f"{bool([b for b in rec.builtins if 'OpenSettings' in b])}")
 assert got is False and [b for b in rec.builtins if "OpenSettings" in b]
+
+print()
+print("=== installed but disabled in Kodi offers Enable, not Install ===")
+p2p.service_enabled = lambda: False
+got, rec, left = ask([1], elementum=False, service=True)
+print(f"  disabled -> {got}, fired: {rec.builtins}")
+assert got is False, "enabling it is not consent to play"
+assert f"EnableAddon({p2p.SERVICE_ID})" in rec.builtins, rec.builtins
+assert not [b for b in rec.builtins if "InstallAddon" in b], (
+    "Kodi refuses to install what is already on disk, so Install does nothing")
+assert "disabled in Kodi" in SEEN[0][1], SEEN[0][1]
+assert "repository" in SEEN[0][1], "enabling may not be the whole fix"
+p2p.service_enabled = lambda: SERVICE[0]
 
 print()
 print("=== switched off is its own answer, and the switch is what moves ===")
@@ -280,6 +295,37 @@ assert "index=2&oindex=2" in _asked["url"], _asked["url"]
 assert "doresume=never" in _asked["url"], _asked["url"]
 assert "doresume=false" not in _asked["url"], _asked["url"]
 print("  doresume=never, so its dialog stays shut  OK")
+
+print()
+print("=== installed, disabled and missing are three states, not two ===")
+# The real functions, because a stub cannot catch one that reads Kodi wrong.
+real_installed, real_enabled = REAL
+kodistub.ROOTS[p2p.SERVICE_ID] = str(harness.SERVICE)
+try:
+    print(f"  on and enabled    -> installed={real_installed()} "
+          f"kodi_enabled={real_enabled()}")
+    assert real_installed() and real_enabled()
+    kodistub.recorder.disabled.add(p2p.SERVICE_ID)
+    print(f"  disabled in Kodi  -> installed={real_installed()} "
+          f"kodi_enabled={real_enabled()}")
+    assert real_installed(), "a disabled add-on is still installed"
+    assert not real_enabled(), "and Kodi will not run it"
+finally:
+    kodistub.ROOTS.pop(p2p.SERVICE_ID, None)
+    kodistub.recorder.disabled.clear()
+print(f"  not installed     -> installed={real_installed()} "
+      f"kodi_enabled={real_enabled()}")
+assert not real_installed() and not real_enabled()
+
+print()
+print("=== the engine's own switch is not Kodi's, and both are asked ===")
+SERVICE[0] = True
+p2p.streaming_on = lambda: False
+print(f"  engine switch off -> {p2p.unavailable()!r}")
+assert p2p.unavailable() == "torrent streaming is switched off in the engine"
+p2p.streaming_on = lambda: True
+print(f"  engine switch on  -> {p2p.unavailable()!r}")
+assert p2p.unavailable() == ""
 
 print()
 print("all assertions passed")

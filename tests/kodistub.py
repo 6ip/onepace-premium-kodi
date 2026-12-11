@@ -35,6 +35,7 @@ class Recorder:
         self.progress = []         # DialogProgressBG calls
         self.rmdirs = []           # folders we asked Kodi to remove
         self.jsonrpc = []          # executeJSONRPC payloads
+        self.disabled = set()      # installed add-on ids Kodi has switched off
         # Kodi's answer when it has never heard of the add-on asked about.
         self.jsonrpc_reply = '{"jsonrpc":"2.0","id":1,"error":{"code":-32602}}'
         # Emptied in place: a Window a test already holds keeps its dict,
@@ -200,10 +201,11 @@ def install(addon_root, fixtures, settings=None,
 
     class Addon:
         def __init__(self, *a):
-            # An id we were never told about is not installed, as in Kodi.
+            # Kodi only hands back an add-on that is installed and enabled,
+            # and raises for the rest, so this does too.
             self._id = a[0] if a else ADDON_ID
-            if self._id not in ROOTS:
-                raise RuntimeError(f"Unknown addon id {self._id}")
+            if self._id not in ROOTS or self._id in recorder.disabled:
+                raise RuntimeError(f"No enabled addon {self._id}")
 
         def getAddonInfo(self, key):
             root = ROOTS.get(self._id, ADDON_ROOT)
@@ -220,6 +222,17 @@ def install(addon_root, fixtures, settings=None,
     def _builtin(command):
         recorder.builtins.append(command)
 
+    def _cond(condition):
+        """Only the add-on conditions, answered from ROOTS and recorder."""
+        installed, enabled = "System.HasAddon(", "System.AddonIsEnabled("
+        for name in (installed, enabled):
+            if condition.startswith(name) and condition.endswith(")"):
+                addon_id = condition[len(name):-1]
+                if addon_id not in ROOTS:
+                    return False
+                return name == installed or addon_id not in recorder.disabled
+        return False
+
     def _jsonrpc(payload):
         recorder.jsonrpc.append(payload)
         return recorder.jsonrpc_reply
@@ -229,7 +242,7 @@ def install(addon_root, fixtures, settings=None,
            translatePath=lambda p: p, executebuiltin=_builtin,
            executeJSONRPC=_jsonrpc,
            getInfoLabel=lambda k: recorder.infolabels.get(k, ""),
-           getCondVisibility=lambda k: False,
+           getCondVisibility=_cond,
            getLanguage=lambda *a, **k: "eng", ISO_639_2=1,
            Monitor=Monitor, Player=Player, Actor=Actor, sleep=lambda ms: None)
     module("xbmcaddon", Addon=Addon)

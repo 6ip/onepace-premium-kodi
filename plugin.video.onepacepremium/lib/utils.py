@@ -297,6 +297,14 @@ def _offer_engine():
         message = preamble + ", and Playing Torrents is switched off."
         label, action = "Turn It On", None
     elif p2p.service_installed() and not p2p.service_enabled():
+        # Install would do nothing: Kodi refuses what is already on disk.
+        message = preamble + (", and One Pace P2P Engine is disabled in "
+                              "Kodi.\n\n"
+                              "If it still will not play once enabled, "
+                              "install it from this add-on's own repository "
+                              "so that what it needs comes with it.")
+        label, action = "Enable", f"EnableAddon({p2p.SERVICE_ID})"
+    elif p2p.service_installed() and not p2p.streaming_on():
         message = preamble + (", and torrent streaming is switched off in "
                               "One Pace P2P Engine.")
         label, action = "Open Its Settings", f"Addon.OpenSettings({p2p.SERVICE_ID})"

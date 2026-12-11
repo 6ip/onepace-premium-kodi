@@ -59,15 +59,17 @@ def remote_base():
 
 
 def service_installed():
-    try:
-        xbmcaddon.Addon(SERVICE_ID)
-        return True
-    except Exception:
-        return False
+    """On disk. Asked this way because a disabled add-on is still installed."""
+    return xbmc.getCondVisibility(f"System.HasAddon({SERVICE_ID})")
 
 
 def service_enabled():
-    """Installed is not the same as switched on, and only one of them plays."""
+    """Switched on in Kodi, which a hand-copied add-on often is not."""
+    return xbmc.getCondVisibility(f"System.AddonIsEnabled({SERVICE_ID})")
+
+
+def streaming_on():
+    """The engine's own switch, a different thing from Kodi's."""
     try:
         return xbmcaddon.Addon(SERVICE_ID).getSetting("enabled") != "false"
     except Exception:
@@ -131,6 +133,8 @@ def unavailable():
     if not service_installed():
         return "the torrent engine is not installed"
     if not service_enabled():
+        return "the torrent engine is disabled in Kodi"
+    if not streaming_on():
         return "torrent streaming is switched off in the engine"
     return ""
 
@@ -144,6 +148,8 @@ def state():
     if not service_installed():
         return "missing"
     if not service_enabled():
+        return "disabled in Kodi"
+    if not streaming_on():
         return "switched off"
     current = _state()
     return "ready" if current == "ready" else current
