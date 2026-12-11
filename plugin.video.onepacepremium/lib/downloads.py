@@ -2148,7 +2148,7 @@ def mark(label, episode_id, on_disk, plain=False, stale=(), mine=()):
     return f"{_MARK_PLAIN if plain else _MARK} {label}"
 
 
-# The version picker stores an index, the same one Preferred Version uses.
+# The version picker stores an index, the same one Preferred Cut uses.
 _PREFERRED_VARIANT = {"1": "standard", "2": "extended"}
 
 
@@ -2175,7 +2175,7 @@ def local_playback(episode_id):
         return None
     if get_setting("prefer_downloads") == "false":
         # Says which reason it is, so a failed stream is not read as a fault.
-        log("[downloads] streaming instead: Play the Downloaded Copy is off")
+        log("[downloads] streaming instead: Prefer Local Copy is off")
         return None
     held = copies_of(episode_id)
     if not held:

@@ -14,7 +14,7 @@
         <setting label="Preferred Service" id="choose_preferred_service" type="action" action="RunScript(special://home/addons/plugin.video.onepacepremium/lib/tools.py,choose_preferred_service)" />
         <setting label="Showing" id="preferred_service_display" type="text" default="Always ask" enable="false" subsetting="true" />
         <setting id="preferred_service" type="text" default="" visible="false" />
-        <setting label="Preferred Version" id="preferred_version" type="enum" default="0" values="Always ask|Standard|Extended" />
+        <setting label="Preferred Cut" id="preferred_version" type="enum" default="0" values="Always ask|Standard|Extended" />
         <setting type="sep" />
         <setting type="lsep" label="Playback Progress" />
         <setting label="Mark Watched At (%)" id="watched_threshold" type="slider" default="85" range="50,5,100" option="int" />
@@ -28,7 +28,7 @@
     </category>
     <category label="Lists">
         <setting type="lsep" label="Continue Watching" />
-        <setting label="Merge Into Continue Watching" id="continue_watching" type="bool" default="false" />
+        <setting label="Merge Next Episodes" id="continue_watching" type="bool" default="false" />
         <setting type="sep" />
         <setting type="lsep" label="Episodes" />
         <setting label="Episode Title Format" id="episode_title_format" type="enum" default="0" values="1x01. Title|Title" />
@@ -78,24 +78,23 @@
         <setting label="Browse Folder With" id="browse_with" type="enum" default="0" values="Automatic|Kodi|File Manager" enable="eq(-6,true)" />
         <setting type="sep" />
         <setting type="lsep" label="Playback &amp; Lists" />
-        <setting label="Mark Downloaded Episodes" id="download_marker" type="bool" default="true" enable="eq(-9,true)" />
-        <setting label="Play the Downloaded Copy" id="prefer_downloads" type="bool" default="true" enable="eq(-10,true)" />
+        <setting label="Show Episode Tags" id="download_marker" type="bool" default="true" enable="eq(-9,true)" />
+        <setting type="lsep" label="[D] held, [I] imported, [!] worth fetching again" />
+        <setting label="Prefer Local Copy" id="prefer_downloads" type="bool" default="true" enable="eq(-11,true)" />
         <setting type="sep" />
         <setting type="lsep" label="File Management" />
-        <setting label="Move Existing Downloads" id="move_downloads" type="action" enable="eq(-13,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=move_downloads)" />
-        <setting label="Rescan Download Folder" id="rescan_downloads" type="action" enable="eq(-14,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=rescan_downloads)" />
-        <setting label="Import from a Folder" id="import_folder" type="action" enable="eq(-15,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=import_folder)" />
-        <setting label="Fetch Missing Artwork" id="fetch_artwork" type="action" enable="eq(-16,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=fetch_artwork)" />
+        <setting label="Move Existing Downloads" id="move_downloads" type="action" enable="eq(-14,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=move_downloads)" />
+        <setting label="Rescan Download Folder" id="rescan_downloads" type="action" enable="eq(-15,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=rescan_downloads)" />
+        <setting label="Import from a Folder" id="import_folder" type="action" enable="eq(-16,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=import_folder)" />
+        <setting label="Fetch Missing Artwork" id="fetch_artwork" type="action" enable="eq(-17,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=fetch_artwork)" />
         <setting type="sep" />
         <setting type="lsep" label="Download Performance" />
-        <setting label="Downloads At Once" id="download_lanes" type="slider" default="1" range="1,1,4" option="int" enable="eq(-19,true)" />
+        <setting label="Downloads At Once" id="download_lanes" type="slider" default="1" range="1,1,4" option="int" enable="eq(-20,true)" />
         <setting type="lsep" label="More than one splits your connection, and a season still goes one by one" />
         <setting type="sep" />
         <setting type="lsep" label="Maintenance" />
-        <setting label="Check for Updates" id="check_updates" type="action" enable="eq(-23,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=check_updates)" />
-        <setting type="sep" />
-        <setting type="lsep" label="History" />
-        <setting label="Last Download Summary" id="show_download_report" type="action" enable="eq(-26,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=show_download_report)" />
+        <setting label="Check for Updates" id="check_updates" type="action" enable="eq(-24,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=check_updates)" />
+        <setting label="Last Download Summary" id="show_download_report" type="action" enable="eq(-25,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=show_download_report)" />
     </category>
     <category label="Tools">
         <setting type="lsep" label="Backup &amp; Restore" />
@@ -116,7 +115,7 @@
         <setting id="invoker_reuse" type="text" default="false" visible="false" />
         <setting id="invoker_asked" type="text" default="false" visible="false" />
         <setting type="sep" />
-        <setting label="Menu Caching" id="menu_cache" type="bool" default="true" />
+        <setting label="Reuse Drawn Menus" id="menu_cache" type="bool" default="true" />
         <setting label="Debug Logging" id="debug_logging" type="bool" default="false" />
         <setting id="last_seen_version" type="text" default="" visible="false" />
     </category>

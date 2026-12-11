@@ -64,10 +64,11 @@ groups = {c.get("label"): [x.get("label") for x in c if x.get("type") == "lsep"]
 print(f"  Downloads: {groups['Downloads']}")
 print(f"  Tools:     {groups['Tools']}")
 assert groups["Downloads"] == ["Download Location", "Playback & Lists",
+                               "[D] held, [I] imported, [!] worth fetching again",
                                "File Management", "Download Performance",
                                "More than one splits your connection, and a "
                                "season still goes one by one",
-                               "Maintenance", "History"]
+                               "Maintenance"]
 rows = list(next(c for c in SETTINGS.iter("category") if c.get("label") == "Downloads"))
 actions = [r.get("id") for r in rows if r.get("type") == "action"]
 print(f"  Downloads actions: {actions}")

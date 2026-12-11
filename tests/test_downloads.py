@@ -2543,7 +2543,7 @@ assert up_front[0][0] == "Season 6 — which service?", up_front
 assert up_front[0][1] == ["Real-Debrid", "Premiumize"], "settings order, not alphabetical"
 OFFERS.clear()
 
-# Preferred Version governs downloads too: one setting, no second one to
+# Preferred Cut governs downloads too: one setting, no second one to
 # contradict it.
 for value, expected, asks in (("1", "standard", 0), ("2", "extended", 0), ("0", "", 1)):
     store["preferred_version"] = value

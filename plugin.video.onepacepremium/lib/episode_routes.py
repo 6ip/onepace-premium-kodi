@@ -713,7 +713,7 @@ def _season_preference(picks, label):
             # Nothing to ask, but the run can still say where it came from.
             want_service = services[0]
 
-    # Preferred Version governs this too.
+    # Preferred Cut governs this too.
     if not _VERSION_BY_INDEX.get(get_setting("preferred_version")):
         options = ["standard", "extended"]
         pick = xbmcgui.Dialog().select(
