@@ -104,6 +104,33 @@ print(f"  every real episode watched, {len(shown)} season(s) remain: {shown}")
 assert shown, "seasons holding an unwatchable notice card must not vanish"
 
 print()
+print("=== an episode that does not exist yet never reaches a screen ===")
+import json as _json
+from lib.provider_api import is_released, _released_only
+_raw = {n: _json.loads((harness.FIXTURES / f"{n}.json").read_text(
+    encoding="utf-8"))["d"] for n in ("onepace", "muhnpace", "kuma")}
+for _name, _meta in _raw.items():
+    _gone = [v["id"] for v in _meta["videos"] if not is_released(v)]
+    print(f"  {_name:<9} {len(_meta['videos'])} videos, dropped {_gone}")
+# A missing date proves nothing: Muhn Pace carries none at all, so keying on
+# one emptied the whole series. A runtime comes off the file instead.
+assert _raw["onepace"]["videos"] and not any(
+    v.get("released") for v in _raw["muhnpace"]["videos"]), "fixture moved"
+assert [v["id"] for v in _raw["onepace"]["videos"] if not is_released(v)] ==     ["WA_62", "EH_22"], "the placeholders are not the only thing being dropped"
+assert len(_released_only(_raw["muhnpace"])["videos"]) ==     len(_raw["muhnpace"]["videos"]), "a dateless series must survive whole"
+assert len(_released_only(_raw["kuma"])["videos"]) == len(_raw["kuma"]["videos"])
+assert [v["id"] for v in _released_only(_raw["muhnpace"])["videos"]
+        if v["id"].startswith("pp_COMPLETE")], "notice cards are not episodes"
+assert not is_released({"id": "X", "runtime": "24",
+                        "released": "2099-01-01T00:00:00.000Z"}), "a date ahead of us"
+# Strained at the one door the feed comes through, so no list, count,
+# download or next-up needs a rule of its own.
+_pa = (harness.ADDON / "lib" / "provider_api.py").read_text(encoding="utf-8")
+_fetch = _pa[_pa.index("def _fetch_provider_meta"):_pa.index("def _prefetch_metas")]
+assert "_released_only(meta)" in _fetch, "the filter left the feed boundary"
+print("  dropped at the boundary, and a dateless series kept whole  OK")
+
+print()
 print("=== Show Specials changes what is counted ===")
 from lib.provider_api import countable_episode_ids
 specials = [v["id"] for v in ONEPACE["videos"] if v.get("season") == 0]

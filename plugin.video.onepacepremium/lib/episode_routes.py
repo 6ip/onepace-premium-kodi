@@ -11,7 +11,8 @@ from .art import (_cast_list, _episode_number, _season_thumbnails,
                    _set_season_art, _set_show_tags, _set_video_tags,
                    _stream_tagline)
 from .parser import parse_stream_info
-from .provider_api import (_compose_url, _fetch_provider_meta, countable_episode_ids,
+from .provider_api import (_compose_url, _fetch_provider_meta,
+                            _NOTICE_ID_PREFIX, countable_episode_ids,
                             episode_params, episode_play_url, listed_seasons,
                             season_labeller, season_overviews,
                             _parse_air_date, _parse_release_year,
@@ -51,9 +52,6 @@ def _torrent_url(stream, behavior_hints, stream_name):
     if not p2p.enabled():
         return None, "Turn on Play Torrents in settings to play this."
     return None, "The torrent engine is not installed yet."
-
-# Notice cards that sit in an episode slot but aren't episodes.
-_NOTICE_ID_PREFIX = "pp_COMPLETE"
 
 # bingeGroup is "onepace|<service>|<version>".
 _VERSION_BY_INDEX = {"1": "standard", "2": "extended"}

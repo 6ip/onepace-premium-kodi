@@ -32,6 +32,17 @@ print(f"  {len(ORDER) - 1} transitions, {len(bad)} out of order")
 assert not bad, bad[:3]
 
 print()
+print("=== an arc still being made does not block the next one ===")
+# The feed ends Wano and Egghead with a card for the episode that does not
+# exist yet. It used to be offered, refused for having no stream, and the
+# hop into the next arc never happened.
+assert "WA_62" not in ORDER and "EH_22" not in ORDER, "a placeholder got through"
+print(f"  last of Wano WA_61 -> {nxt('WA_61')}")
+assert nxt("WA_61") == "EH_1", nxt("WA_61")
+assert nxt("WA_62") is None, "a placeholder is not a place in the run"
+print("  the arc boundary is crossed, not stopped  OK")
+
+print()
 print("=== the end of the run ===")
 print(f"  last episode {ORDER[-1]} -> {nxt(ORDER[-1])}")
 assert nxt(ORDER[-1]) is None

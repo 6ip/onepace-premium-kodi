@@ -12,6 +12,10 @@ SERIES_CATALOG_EXCLUDED_NAMES = {"last videos", "calendar videos"}
 # Not in the feed, but constant for the source series.
 SERIES_STUDIOS = ["Toei Animation", "Fuji TV"]
 
+# A feed row that is not an episode: the add-on draws it as a notice and
+# never plays it, so the release rule below leaves it alone.
+_NOTICE_ID_PREFIX = "pp_COMPLETE"
+
 _YEAR_RE = re.compile(r"\d{4}")
 _AIR_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})")
 _CATALOG_PRIORITY_MAP = {"popular": 0, "new": 1, "featured": 2}
@@ -72,6 +76,33 @@ def _meta_url(catalog_type: str, video_id: str):
     )
 
 
+def is_released(video: dict):
+    """Whether the episode exists yet: a runtime comes off the file, and the
+    placeholder that ends an arc still being made has none."""
+    if str(video.get("id") or "").startswith(_NOTICE_ID_PREFIX):
+        return True
+    if not str(video.get("runtime") or "").strip():
+        return False
+    # One series carries no dates at all, so only a date ahead of us counts.
+    when = str(video.get("released") or "")
+    return not when or when <= time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                             time.gmtime())
+
+
+def _released_only(meta: dict):
+    """The feed without the episodes that do not exist yet.
+
+    Done here, at the one door episode metadata comes through, so that no
+    list, count, download or next-up has to know about it. What is on disk
+    does not pass this way, and holding an episode is proof it was released.
+    """
+    videos = meta.get("videos")
+    if not isinstance(videos, list):
+        return meta
+    kept = [v for v in videos if is_released(v)]
+    return meta if len(kept) == len(videos) else dict(meta, videos=kept)
+
+
 def _fetch_provider_meta(catalog_type: str, video_id: str):
     url = _meta_url(catalog_type, video_id)
     cached = _cache.get(url)
@@ -79,6 +110,8 @@ def _fetch_provider_meta(catalog_type: str, video_id: str):
         return cached or None
     response = fetch_data(url)
     meta = response["meta"] if response else None
+    if meta:
+        meta = _released_only(meta)
     # A short memory of failure: the prefetch and the per-series call would
     # otherwise both pay for it, and the second one tells us nothing new.
     _cache.set(url, meta if meta is not None else False, 21600 if meta else 60)

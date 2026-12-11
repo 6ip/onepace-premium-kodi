@@ -30,8 +30,14 @@ def setup_service(settings=None, with_addon=False):
 
 
 def meta(name):
-    """A frozen provider meta: onepace, muhnpace or kuma."""
-    return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))["d"]
+    """A frozen provider meta: onepace, muhnpace or kuma.
+
+    Strained the same way the real fetch strains it, so a test is never
+    handed episodes no screen in the add-on could show.
+    """
+    from lib.provider_api import _released_only
+    raw = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+    return _released_only(raw["d"])
 
 
 def state(name):
