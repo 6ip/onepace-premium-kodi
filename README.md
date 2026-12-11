@@ -52,7 +52,10 @@ Using the repository means you receive automatic updates.
 3. **Install the repository:** Go to **Add-ons** > **Install from zip file** > select `One Pace Addon` > install `repository.onepacepremium-X.Y.Z.zip`.
 4. **Install the add-on:** Go to **Install from repository** > **One Pace Addon Repository** > **Video add-ons** > **One Pace Addon** > **Install**.
 
-> If step 4 fails right after installing the repository, restart Kodi and try again.
+> Give it a minute before step 4. Kodi fetches the add-on list in the background
+> right after the repository goes in, and opening the repository before that
+> finishes leaves a spinner that never clears. If you are already stuck on one,
+> restart Kodi, wait a minute, then open it. This only happens the first time.
 
 ## Step-by-step visual guide
 
@@ -112,7 +115,9 @@ The repository is now installed. Next, use it to install the One Pace Addon add-
 
 <img src="assets/steps-guide/screenshot00009.jpg" width="900">
 
-> If it fails right after installing the repository, restart Kodi and try again.
+> Wait a minute before this step. Kodi is still fetching the add-on list, and
+> opening the repository too early leaves a spinner that never clears. If you
+> are already stuck on one, restart Kodi, wait a minute, then click again.
 
 **11.** Select **Video add-ons**.
 

@@ -15,7 +15,7 @@ all: clean
 	@$(MAKE) build-zip ID=$(P2P)   VER=$(V_P2P)   IS_ADDON=1 --no-print-directory
 	@$(MAKE) build-zip ID=$(REPO)  VER=$(V_REPO) --no-print-directory
 	@echo "📦 Generating repository index..."
-	@python3 generate_repository.py
+	@python3 generate_repository.py --dist
 	@cp $(DIST)/$(REPO)/$(REPO)-$(V_REPO).zip $(DIST)/$(REPO)-$(V_REPO).zip
 	@sed -e 's|REPO_URL|$(REPO)-$(V_REPO).zip|g' \
 		 -e 's|V_ADDON|$(V_ADDON)|g' \
