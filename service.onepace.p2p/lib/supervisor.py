@@ -99,11 +99,14 @@ class Supervisor:
             xbmcgui.NOTIFICATION_WARNING if failed else xbmcgui.NOTIFICATION_INFO,
             5000, False)
 
-    def _await_ready(self, api):
+    def _await_ready(self, api, engine):
+        """Up before the timeout, or False. A thread that ended says so now."""
         deadline = time.time() + _READY_TIMEOUT
         while time.time() < deadline:
             if api.ready():
                 return True
+            if not engine.running:
+                return False
             if self._monitor.waitForAbort(0.5):
                 return False
         return False
@@ -123,6 +126,13 @@ class Supervisor:
             return self._fail(str(exc))
 
         os.makedirs(paths.state_dir(), exist_ok=True)
+        # On a fresh profile nothing above it exists yet, and the engine will
+        # make its own leaf but not a chain of missing parents.
+        try:
+            os.makedirs(settings.download_path(), exist_ok=True)
+        except OSError as exc:
+            return self._fail(f"The downloads folder could not be made ({exc}).")
+
         # Written before it starts, so it comes up already configured rather
         # than on whatever it would have defaulted to for a moment.
         try:
@@ -138,7 +148,7 @@ class Supervisor:
             return self._fail(f"The torrent engine would not load ({exc}).")
 
         api = Api(port)
-        if not self._await_ready(api):
+        if not self._await_ready(api, engine):
             engine.stop()
             code = engine.exit_code
             return self._fail("The torrent engine did not start"

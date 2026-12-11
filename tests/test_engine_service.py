@@ -410,4 +410,60 @@ finally:
 engine_settings.put("download_path", "")
 
 print()
+print("=== the downloads folder is there before the engine is handed it ===")
+# Torrest returns 127 on a download_path whose parents are missing, and it
+# logs nothing at all, so this is the one that looked like a hang.
+deep = os.path.join(_HOME, "never", "made", "downloads", ".p2p")
+shutil.rmtree(os.path.join(_HOME, "never"), ignore_errors=True)
+sup = fresh({"download_path": deep})
+existed = []
+_real_start = FakeEngine.start
+FakeEngine.start = lambda self, *a, **k: (
+    existed.append(os.path.isdir(deep)), _real_start(self, *a, **k))[1]
+try:
+    sup.tick(now=5000)
+finally:
+    FakeEngine.start = _real_start
+print(f"  folder on disk when start() was called: {existed}")
+assert sup.ready, "it has to come up"
+assert existed == [True], "the engine must never be given a path that is not there"
+
+print()
+print("=== an engine that already died is not waited out ===")
+
+
+class DeadEngine(FakeEngine):
+    """Its start() returned at once, the way exit 127 does."""
+
+    def start(self, port, settings_path, log_path=None, level=2):
+        FakeEngine.start(self, port, settings_path, log_path, level)
+        self.alive = False
+
+    @property
+    def exit_code(self):
+        return 127
+
+
+class NeverReady(FakeApi):
+    def ready(self):
+        return False
+
+
+sup = fresh({"download_path": _HOME + "/downloads"})
+waits = []
+sup._monitor.waitForAbort = lambda seconds: waits.append(seconds) or False
+supervisor.Engine, supervisor.Api = DeadEngine, NeverReady
+try:
+    sup.tick(now=6000)
+finally:
+    supervisor.Engine, supervisor.Api = FakeEngine, FakeApi
+print(f"  half-second waits before giving up: {len(waits)}")
+print(f"  said: {sup._failed!r}")
+assert not sup.ready
+assert waits == [], "a thread that has ended is an answer, not something to wait on"
+assert "127" in sup._failed, sup._failed
+# The reason travels with the state, so the video add-on can repeat it.
+assert bridge.state() == f"{bridge.FAILED}: {sup._failed}", bridge.state()
+
+print()
 print("all assertions passed")
