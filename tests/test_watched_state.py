@@ -165,4 +165,43 @@ episode_routes._kodi_db_connect = real_connect
 print("  all four close on the error path  OK")
 
 print()
+print("=== the store remembers when a series was last finished ===")
+from lib import watched as _w
+
+# Straight at the logic: the harness does not keep what _save writes, and
+# every call re-reads, so a round trip through the disk proves nothing.
+_store = {}
+_keep = (_w._load, _w._save)
+_w._load = lambda fresh=False: _store
+_w._save = lambda data: None
+
+_w.set_episodes_watched("pp_onepacee", ["RO_1"], True)
+print(f"  marked one watched  -> {sorted(_w.last_seen())}")
+assert list(_w.last_seen()) == ["pp_onepacee"], _w.last_seen()
+assert _w.last_seen()["pp_onepacee"] > 0, _w.last_seen()
+
+# Taking a mark off is not finishing something, so it must not promote the
+# series to the top of Continue Watching.
+_w.set_episodes_watched("pp_onepacee", ["RO_2"], True)
+_store[_w._SEEN_KEY]["pp_onepacee"] = 1          # as if it were long ago
+_w.set_episodes_watched("pp_onepacee", ["RO_2"], False)
+print(f"  unmarked one of two -> {_w.last_seen()}")
+assert _w.last_seen()["pp_onepacee"] == 1, "unmarking moved the series up the list"
+
+# Unmarked down to nothing: the series is gone, and so is its time.
+_w.set_episodes_watched("pp_onepacee", ["RO_1"], False)
+print(f"  unmarked the last   -> {_w.last_seen()}")
+assert _w.last_seen() == {}, "a time left behind for a series nothing is watched in"
+
+# The store keeps its own keys under a prefix, and none of them is a series.
+_store.clear()
+_store.update({"pp_onepacee": ["RO_1"], _w._TOTALS_KEY: {"pp_onepacee": 473},
+               _w._SEEN_KEY: {"pp_onepacee": 999}})
+print(f"  series ids:         {_w.get_all_series_ids()}")
+assert _w.get_all_series_ids() == ["pp_onepacee"],     "a bookkeeping key was handed out as a series, and would draw a phantom row"
+assert list(_w.get_all_series_stats()) == ["pp_onepacee"], _w.get_all_series_stats()
+_w._load, _w._save = _keep
+print("  marking stamps it, unmarking does not, and it is no one's series  OK")
+
+print()
 print("all assertions passed")

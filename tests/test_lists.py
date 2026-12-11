@@ -673,7 +673,7 @@ _cw_marks = {"A2": {"series_id": "a", "pos": 5.0, "total": 100.0, "at": 900},
 
 _cw_keep = (_ml._bookmarks.get_all, _ml._bookmarks.get, _ml._watched.get_watched,
             _ml._watched.get_all_series_ids, _ml._prefetch_metas,
-            _ml._fetch_provider_meta, _pa.series_order)
+            _ml._fetch_provider_meta, _pa.series_order, _ml._watched.last_seen)
 _ml._bookmarks.get_all = lambda: dict(_cw_marks)
 _ml._bookmarks.get = lambda eid: _cw_marks.get(eid)
 _ml._watched.get_all_series_ids = lambda: ["a", "b", "c"]
@@ -681,6 +681,9 @@ _ml._watched.get_watched = lambda sid: _cw_seen.get(sid, set())
 _ml._prefetch_metas = lambda ct, ids: None
 _ml._fetch_provider_meta = lambda ct, sid: _cw_shows.get(sid)
 _pa.series_order = lambda: {"a": 0, "b": 1}
+# Nothing finished since the store started recording it: every next-up row
+# has no time of its own, so it still sorts behind the bookmarks.
+_ml._watched.last_seen = lambda: {}
 
 _r = harness.recorder()
 _ml.list_continue({})
@@ -698,9 +701,36 @@ assert "C1" in _cw, "a series with only a bookmark disappeared"
 assert _r.ended == [True]
 print("  deduped, bookmarked newest-first, then next in catalogue order  OK")
 
+print()
+print("=== finishing one puts the next episode above a stale bookmark ===")
+# b finished something a minute ago; the two bookmarks are hours older.
+_ml._watched.last_seen = lambda: {"b": 999_000}
+_cw_marks["A2"]["at"] = 900
+_cw_marks["C1"]["at"] = 500
+_r = harness.recorder()
+_ml.list_continue({})
+_fresh = [_re.search(r"[?&]video_id=([^&]+)", u).group(1)
+          for u, _li, _f in _r.directories
+          if _re.search(r"[?&]video_id=([^&]+)", u)]
+print(f"  drew {_fresh}")
+assert _fresh == ["B2", "A2", "C1"], _fresh
+assert _fresh.index("B2") == 0,     "the episode after the one just finished is below a weeks-old bookmark"
+
+# And a bookmark newer than the finish still leads: resuming comes first.
+_cw_marks["A2"]["at"] = 999_500
+_r = harness.recorder()
+_ml.list_continue({})
+_newer = [_re.search(r"[?&]video_id=([^&]+)", u).group(1)
+          for u, _li, _f in _r.directories
+          if _re.search(r"[?&]video_id=([^&]+)", u)]
+print(f"  stopped A2 since:  {_newer}")
+assert _newer == ["A2", "B2", "C1"], _newer
+_cw_marks["A2"]["at"] = 900
+print("  one order for both, newest first  OK")
+
 (_ml._bookmarks.get_all, _ml._bookmarks.get, _ml._watched.get_watched,
  _ml._watched.get_all_series_ids, _ml._prefetch_metas,
- _ml._fetch_provider_meta, _pa.series_order) = _cw_keep
+ _ml._fetch_provider_meta, _pa.series_order, _ml._watched.last_seen) = _cw_keep
 
 print()
 print("=== the My Lists menu follows the setting, and is not cached ===")

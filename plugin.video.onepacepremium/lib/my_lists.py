@@ -266,6 +266,11 @@ def list_continue(params):
 
     from .provider_api import series_order
     ranks = series_order()
+    # One order for both halves: whatever was touched last leads, whether
+    # that is an episode left part-way or the one after the last you
+    # finished. Grouping them put a bookmark from weeks ago above the
+    # episode you actually want next.
+    finished = _watched.last_seen()
     picked, seen = [], set()
 
     for series_id in series:
@@ -275,7 +280,7 @@ def list_continue(params):
         watched = _watched.get_watched(series_id)
         actors = _cast_list(meta)
 
-        # Started and not finished: the newest of these leads the list.
+        # Started and not finished: ranked by when you stopped.
         for ep_id, bm in all_bookmarks.items():
             if bm.get("series_id") != series_id or ep_id in watched:
                 continue
@@ -283,8 +288,8 @@ def list_continue(params):
             if not video or ep_id in seen:
                 continue
             seen.add(ep_id)
-            rank = (0, -(bm or {}).get("at", 0), video.get("season") or 0,
-                    _episode_number(video) or 0)
+            rank = (-(bm or {}).get("at", 0), ranks.get(series_id, 10 ** 6),
+                    video.get("season") or 0, _episode_number(video) or 0)
             picked.append((rank, video, ep_id, series_id, meta, show_title,
                            posters, bm, actors))
 
@@ -299,8 +304,10 @@ def list_continue(params):
         if not nxt or nxt["id"] in seen:
             continue
         seen.add(nxt["id"])
-        rank = (1, ranks.get(series_id, 10 ** 6), nxt.get("season") or 0,
-                _episode_number(nxt) or 0)
+        # A series finished before this was recorded has no time, so it
+        # sorts last until the next episode is watched there.
+        rank = (-finished.get(series_id, 0), ranks.get(series_id, 10 ** 6),
+                nxt.get("season") or 0, _episode_number(nxt) or 0)
         picked.append((rank, nxt, nxt["id"], series_id, meta, show_title,
                        posters, _bookmarks.get(nxt["id"]), actors))
 

@@ -1,4 +1,5 @@
 import json
+import time
 
 import xbmc
 import xbmcaddon
@@ -8,6 +9,10 @@ from .utils import log
 
 _ADDON = xbmcaddon.Addon()
 _TOTALS_KEY = "__totals__"
+# When something was last finished in each series. Continue Watching ranks
+# the episode you have not started yet by this, since it has no time of its
+# own, and the list is then in one order instead of two.
+_SEEN_KEY = "__seen__"
 
 # Read once per plugin call — list views ask for this in a loop.
 _CACHED = None
@@ -70,6 +75,15 @@ def set_episodes_watched(series_id, episode_ids, watched=True):
         data[series_id] = sorted(current)
     elif series_id in data:
         del data[series_id]
+        seen = data.get(_SEEN_KEY)
+        if isinstance(seen, dict):
+            seen.pop(series_id, None)
+    # Marking only. Taking a mark off is not finishing something, and it
+    # should not push the series to the top of Continue Watching.
+    if watched and episode_ids:
+        seen = data.get(_SEEN_KEY)
+        data[_SEEN_KEY] = {**(seen if isinstance(seen, dict) else {}),
+                           series_id: round(time.time())}
     _save(data)
 
 
@@ -97,10 +111,17 @@ def cache_total(series_id, total):
     _save(data)
 
 
+def last_seen():
+    """{series_id: when something was last finished there}, seconds."""
+    seen = _load().get(_SEEN_KEY)
+    return dict(seen) if isinstance(seen, dict) else {}
+
+
 def get_all_series_ids():
     """Return all series IDs that have watched episodes."""
     data = _load()
-    return [sid for sid in data if sid != _TOTALS_KEY and data[sid]]
+    # Anything the store keeps for itself is prefixed, and is not a series.
+    return [sid for sid in data if not sid.startswith("__") and data[sid]]
 
 
 def get_all_series_stats():
@@ -109,7 +130,7 @@ def get_all_series_stats():
     totals = data.get(_TOTALS_KEY, {})
     result = {}
     for key, val in data.items():
-        if key == _TOTALS_KEY:
+        if key.startswith("__"):
             continue
         if isinstance(val, list):
             result[key] = (len(val), totals.get(key))
