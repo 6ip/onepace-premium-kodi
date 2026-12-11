@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings>
     <category label="Engine">
-        <setting type="lsep" label="Engine" />
         <setting id="enabled" type="bool" label="Enable torrent streaming" default="true" />
         <setting id="start_at_boot" type="bool" label="Start with Kodi (faster first play)" default="true" />
-        <setting id="idle_minutes" type="number" label="Otherwise stop when idle for (minutes)" default="10" enable="!eq(-1,true)" />
-        <setting id="boot_notice" type="bool" label="Tell me when the engine starts" default="true" />
+        <setting id="idle_minutes" type="number" label="Stop when idle after (minutes)" default="10" enable="!eq(-1,true)" />
+        <setting id="boot_notice" type="bool" label="Notify me when it starts with Kodi" default="true" />
         <setting id="port" type="number" label="Service port" default="65226" />
         <setting type="lsep" label="Library" />
         <setting id="install_now" type="action" label="Download the engine now" action="RunScript(special://home/addons/service.onepace.p2p/lib/actions.py,install)" />
@@ -17,26 +16,27 @@
         <setting id="encryption" type="enum" label="Encryption" values="Allowed|Off|Required" default="0" />
         <setting type="lsep" label="Upload" />
         <setting id="upload_limit" type="enum" label="Upload limit" values="Unlimited|64 KB/s|256 KB/s|1 MB/s|4 MB/s" default="2" />
-        <setting type="lsep" label="Seeding" />
-        <setting id="share_ratio" type="number" label="Stop seeding at ratio (0 for no limit)" default="0" />
-        <setting id="seed_hours" type="number" label="Stop seeding after hours (0 for no limit)" default="0" />
-        <setting type="lsep" label="Either way, an episode is let go once you stop watching it" />
+        <setting type="lsep" label="Seeding (only while watching)" />
+        <setting id="share_ratio" type="number" label="Seeding ratio limit (0 = unlimited)" default="0" />
+        <setting id="seed_hours" type="number" label="Seeding time limit in hours (0 = unlimited)" default="0" />
     </category>
     <category label="Proxy">
         <setting type="lsep" label="All peer traffic through a proxy" />
         <setting id="proxy_type" type="enum" label="Type" values="None|SOCKS5|SOCKS5 with password|HTTP|HTTP with password" default="0" />
         <setting id="proxy_host" type="text" label="Host" default="" enable="!eq(-1,0)" />
         <setting id="proxy_port" type="number" label="Port" default="1080" enable="!eq(-2,0)" />
-        <setting id="proxy_user" type="text" label="User" default="" enable="!eq(-3,0)" />
-        <setting id="proxy_pass" type="text" label="Password" option="hidden" default="" enable="!eq(-4,0)" />
+        <setting id="proxy_user" type="text" label="User" default="" enable="eq(-3,2)|eq(-3,4)" />
+        <setting id="proxy_pass" type="text" label="Password" option="hidden" default="" enable="eq(-4,2)|eq(-4,4)" />
     </category>
     <category label="Storage">
         <setting type="lsep" label="Files" />
         <setting id="choose_storage" type="action" label="Where files are kept" action="RunScript(special://home/addons/service.onepace.p2p/lib/actions.py,storage)" />
         <setting id="storage_display" type="text" label="Showing" default="Same as downloads" enable="false" subsetting="true" />
         <setting id="download_path" type="text" default="" visible="false" />
+        <setting type="lsep" label="Playback" />
         <setting id="buffer_size" type="enum" label="Buffer before playing" values="10 MB|20 MB|40 MB|80 MB" default="1" />
         <setting id="piece_wait" type="number" label="Give up on a stalled piece after (seconds)" default="120" />
-        <setting id="keep_files" type="bool" label="Keep torrent files after watching" default="false" />
+        <setting type="lsep" label="After watching" />
+        <setting id="keep_files" type="bool" label="Keep streamed files after watching" default="false" />
     </category>
 </settings>
