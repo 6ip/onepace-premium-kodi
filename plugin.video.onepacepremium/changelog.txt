@@ -1,3 +1,30 @@
+[B]v2.6.0[/B]  [COLOR FF888899]12 December 2026[/COLOR]
+
+[COLOR FF81A6C6][B]New[/B][/COLOR]
+  •  Torrent streaming now uses our own One Pace P2P Engine. Elementum is no longer required.
+  •  The engine is offered for installation from our repository the first time you play a torrent.
+  •  Continue Watching combines In Progress and Next Episodes into one list.
+  •  Multiple episodes can download at once, each with its own progress bar.
+
+[COLOR FF81A6C6][B]Changed[/B][/COLOR]
+  •  Episodes One Pace has not released yet are left out of the lists.
+  •  A season now stops at the last episode One Pace has finished, instead of listing past a gap.
+  •  Next Episodes follows catalogue order, and the most recently watched item appears first.
+  •  Settings are now grouped and labelled more clearly.
+  •  An engine that is installed but switched off in Kodi is offered for enabling, not reinstalling.
+  •  Kodi now offers to install the YouTube add-on when it's missing, allowing trailers to play.
+  •  Season labels are shorter when shown beside arc names.
+
+[COLOR FF81A6C6][B]Fixes[/B][/COLOR]
+  •  The add-on's own repository no longer takes half a minute to open.
+  •  Downloads recover from stalls, with live speed and individual progress updates.
+  •  A season's bar fills once, and anything a crash left behind is cleared up.
+  •  Episodes already available in Kodi are reused instead of downloaded again.
+  •  A failed download no longer interrupts the others, and each failure is recorded on its own.
+  •  The engine makes its downloads folder before it starts, so a fresh profile plays first time.
+  •  Engine startup failures are now reported immediately.
+
+
 [B]v2.5.0[/B]  [COLOR FF888899]20 November 2026[/COLOR]
 
 [COLOR FF81A6C6][B]New[/B][/COLOR]
