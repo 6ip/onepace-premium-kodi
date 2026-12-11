@@ -79,22 +79,21 @@
         <setting type="sep" />
         <setting type="lsep" label="Playback &amp; Lists" />
         <setting label="Show Episode Tags" id="download_marker" type="bool" default="true" enable="eq(-9,true)" />
-        <setting type="lsep" label="[D] held, [I] imported, [!] worth fetching again" />
-        <setting label="Prefer Local Copy" id="prefer_downloads" type="bool" default="true" enable="eq(-11,true)" />
+        <setting label="Prefer Local Copy" id="prefer_downloads" type="bool" default="true" enable="eq(-10,true)" />
         <setting type="sep" />
         <setting type="lsep" label="File Management" />
-        <setting label="Move Existing Downloads" id="move_downloads" type="action" enable="eq(-14,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=move_downloads)" />
-        <setting label="Rescan Download Folder" id="rescan_downloads" type="action" enable="eq(-15,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=rescan_downloads)" />
-        <setting label="Import from a Folder" id="import_folder" type="action" enable="eq(-16,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=import_folder)" />
-        <setting label="Fetch Missing Artwork" id="fetch_artwork" type="action" enable="eq(-17,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=fetch_artwork)" />
+        <setting label="Move Existing Downloads" id="move_downloads" type="action" enable="eq(-13,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=move_downloads)" />
+        <setting label="Rescan Download Folder" id="rescan_downloads" type="action" enable="eq(-14,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=rescan_downloads)" />
+        <setting label="Import from a Folder" id="import_folder" type="action" enable="eq(-15,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=import_folder)" />
+        <setting label="Fetch Missing Artwork" id="fetch_artwork" type="action" enable="eq(-16,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=fetch_artwork)" />
         <setting type="sep" />
         <setting type="lsep" label="Download Performance" />
-        <setting label="Downloads At Once" id="download_lanes" type="slider" default="1" range="1,1,4" option="int" enable="eq(-20,true)" />
+        <setting label="Downloads At Once" id="download_lanes" type="slider" default="1" range="1,1,4" option="int" enable="eq(-19,true)" />
         <setting type="lsep" label="More than one splits your connection, and a season still goes one by one" />
         <setting type="sep" />
         <setting type="lsep" label="Maintenance" />
-        <setting label="Check Your Copies" id="check_updates" type="action" enable="eq(-24,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=check_updates)" />
-        <setting label="Last Download Summary" id="show_download_report" type="action" enable="eq(-25,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=show_download_report)" />
+        <setting label="Check Your Copies" id="check_updates" type="action" enable="eq(-23,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=check_updates)" />
+        <setting label="Last Download Summary" id="show_download_report" type="action" enable="eq(-24,true)" action="RunPlugin(plugin://plugin.video.onepacepremium/?action=show_download_report)" />
     </category>
     <category label="Tools">
         <setting type="lsep" label="Backup &amp; Restore" />
