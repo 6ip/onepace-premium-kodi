@@ -92,7 +92,7 @@ tag2 = kodistub._Tag()
 _set_show_tags(tag2, {"name": "One Pace", "trailers": [{"source": "1KMcoJBMWE4"}]})
 print(f"  without the YouTube add-on -> still {str(tag2.calls.get(chr(115)+chr(101)+chr(116)+chr(84)+chr(114)+chr(97)+chr(105)+chr(108)+chr(101)+chr(114)))[:48]}")
 assert tag2.calls.get("setTrailer"), "play_trailer is our own route and explains itself"
-print("  deliberate: our route shows a message rather than a dead button")
+print("  deliberate: Kodi offers to install YouTube rather than a dead button")
 
 tag3 = kodistub._Tag()
 _set_show_tags(tag3, {"name": "One Pace"})

@@ -53,16 +53,14 @@ def end_directory(cache: bool = False, succeeded: bool = True):
 
 
 def play_trailer(params):
-    """Trailer button target — needs the YouTube add-on to actually play."""
+    """Trailer button target — Kodi offers to install YouTube if it is gone."""
     ytid = params.get("ytid", "")
-    if ytid and xbmc.getCondVisibility("System.HasAddon(plugin.video.youtube)"):
-        item = xbmcgui.ListItem(
-            path=f"plugin://plugin.video.youtube/play/?video_id={ytid}"
-        )
-        set_resolved(item)
+    if not ytid:
+        set_resolved(xbmcgui.ListItem(), False)
         return
-    _notify_error("YouTube add-on is required to play trailers")
-    set_resolved(xbmcgui.ListItem(), False)
+    set_resolved(xbmcgui.ListItem(
+        path=f"plugin://plugin.video.youtube/play/?video_id={ytid}"
+    ))
 
 
 def open_addon_settings(_params):
