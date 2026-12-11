@@ -79,9 +79,11 @@ def _int_setting(key, fallback, low, high):
 
 
 def _next_episode(series_id, episode_id):
-    """The episode after this one, or None. Skips specials and notice cards."""
+    """The episode after this one, or None. Skips specials and notice cards,
+    and stops at the end of an arc still being made."""
     from .episode_routes import _NOTICE_ID_PREFIX, episode_has_stream
-    from .provider_api import _fetch_provider_meta, episode_play_url
+    from .provider_api import (_fetch_provider_meta, crosses_unfinished,
+                               episode_play_url)
     from .art import _episode_number
     from .downloads import path_for
 
@@ -115,6 +117,13 @@ def _next_episode(series_id, episode_id):
         if nxt["id"] not in skip:
             break
     else:
+        return None
+
+    # Not a matter of taste like the setting above, so it is not asked: the
+    # story carries on in the original anime, not in the next arc.
+    if crosses_unfinished(meta, videos[current].get("season"), nxt.get("season")):
+        log(f"[autoplay] {videos[current].get('season')} is still being made, "
+            f"not offering {nxt['id']}")
         return None
 
     # A copy on disk plays with no connection, so ask the server only without one.

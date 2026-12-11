@@ -26,21 +26,32 @@ def nxt(eid, series="pp_onepacee"):
     return r["url"].split("video_id=")[1].split("&")[0] if r else None
 
 
+SEASON = {v["id"]: v["season"] for v in ONEPACE["videos"] if v.get("id")}
+HOLES = set(ONEPACE.get("unfinished_seasons") or ())
+
+
+def leaves_a_hole(here, there):
+    return SEASON[here] != SEASON[there] and SEASON[here] in HOLES
+
+
 print("=== ordinary order ===")
-bad = [(e, nxt(e), ORDER[i + 1]) for i, e in enumerate(ORDER[:-1]) if nxt(e) != ORDER[i + 1]]
+bad = [(e, nxt(e), ORDER[i + 1]) for i, e in enumerate(ORDER[:-1])
+       if not leaves_a_hole(e, ORDER[i + 1]) and nxt(e) != ORDER[i + 1]]
 print(f"  {len(ORDER) - 1} transitions, {len(bad)} out of order")
 assert not bad, bad[:3]
 
 print()
-print("=== an arc still being made does not block the next one ===")
+print("=== an arc still being made is not walked out of ===")
 # The feed ends Wano and Egghead with a card for the episode that does not
-# exist yet. It used to be offered, refused for having no stream, and the
-# hop into the next arc never happened.
+# exist yet. The card itself is no use, but which arcs it came from is: the
+# rest of Wano is only in the original anime, so Egghead is not what follows.
 assert "WA_62" not in ORDER and "EH_22" not in ORDER, "a placeholder got through"
+assert HOLES == {32, 33}, HOLES
 print(f"  last of Wano WA_61 -> {nxt('WA_61')}")
-assert nxt("WA_61") == "EH_1", nxt("WA_61")
+assert nxt("WA_61") is None, nxt("WA_61")
+assert nxt("WA_60") == "WA_61", "inside the arc nothing changes"
 assert nxt("WA_62") is None, "a placeholder is not a place in the run"
-print("  the arc boundary is crossed, not stopped  OK")
+print("  the gap stops the run instead of being stepped over  OK")
 
 print()
 print("=== the end of the run ===")

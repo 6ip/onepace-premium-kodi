@@ -9,7 +9,8 @@ from .art import (_cast_list, _episode_number, _set_episode_art,
 from .provider_api import (_fetch_provider_meta,
                             _parse_air_date, _parse_release_year,
                             _parse_runtime_seconds, _prefetch_metas,
-                            episode_params, episode_play_url)
+                            crosses_unfinished, episode_params,
+                            episode_play_url)
 from .route_common import (_add_directory_items, end_directory,
                            set_category, set_content)
 
@@ -300,8 +301,17 @@ def list_continue(params):
             [v for v in meta.get("videos", [])
              if v.get("id") and v.get("season", 0) != 0],
             key=lambda v: (v.get("season", 0) or 0, _episode_number(v) or 0))
-        nxt = next((v for v in ahead if v.get("id") not in watched), None)
+        nxt, before = None, None
+        for video in ahead:
+            if video.get("id") not in watched:
+                nxt = video
+                break
+            before = video
         if not nxt or nxt["id"] in seen:
+            continue
+        # The arc is still being made, so what follows it is not what follows.
+        if before and crosses_unfinished(meta, before.get("season"),
+                                         nxt.get("season")):
             continue
         seen.add(nxt["id"])
         # A series finished before this was recorded has no time, so it
@@ -369,8 +379,16 @@ def list_next_episodes(params):
         if not series_watched:
             continue
 
-        next_video = next((v for v in videos if v.get("id") not in series_watched), None)
+        next_video, before = None, None
+        for video in videos:
+            if video.get("id") not in series_watched:
+                next_video = video
+                break
+            before = video
         if not next_video:
+            continue
+        if before and crosses_unfinished(meta, before.get("season"),
+                                         next_video.get("season")):
             continue
 
         ep_id = next_video.get("id")

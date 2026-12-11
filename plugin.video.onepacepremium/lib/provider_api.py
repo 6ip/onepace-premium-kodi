@@ -95,12 +95,31 @@ def _released_only(meta: dict):
     Done here, at the one door episode metadata comes through, so that no
     list, count, download or next-up has to know about it. What is on disk
     does not pass this way, and holding an episode is proof it was released.
+    Which arcs they were taken from is kept, because dropping them silently
+    would leave an unfinished arc looking finished.
     """
     videos = meta.get("videos")
     if not isinstance(videos, list):
         return meta
-    kept = [v for v in videos if is_released(v)]
-    return meta if len(kept) == len(videos) else dict(meta, videos=kept)
+    kept, holes = [], set()
+    for video in videos:
+        if is_released(video):
+            kept.append(video)
+        elif video.get("season") is not None:
+            holes.add(video["season"])
+    if len(kept) == len(videos):
+        return meta
+    return dict(meta, videos=kept, unfinished_seasons=sorted(holes))
+
+
+def crosses_unfinished(meta: dict, leaving, arriving):
+    """Whether that step leaves an arc One Pace has not finished.
+
+    The rest of such an arc is only in the original anime, so the episode
+    after it is not the episode to watch next.
+    """
+    return (leaving != arriving
+            and leaving in set(meta.get("unfinished_seasons") or ()))
 
 
 def _fetch_provider_meta(catalog_type: str, video_id: str):

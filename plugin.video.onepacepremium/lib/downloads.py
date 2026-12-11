@@ -186,7 +186,8 @@ def _index_path():
 # Only the fields the season and episode lists actually draw.
 _META_KEYS = ("name", "poster", "background", "logo", "description", "genres",
               "cast", "released", "releaseInfo", "year", "imdbRating", "ageRating",
-              "country", "status", "writer", "runtime", "seasons")
+              "country", "status", "writer", "runtime", "seasons",
+              "unfinished_seasons")
 
 
 def read_index():

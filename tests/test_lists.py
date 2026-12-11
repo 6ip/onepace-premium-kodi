@@ -755,6 +755,43 @@ assert _newer == ["A2", "B2", "C1"], _newer
 _cw_marks["A2"]["at"] = 900
 print("  one order for both, newest first  OK")
 
+print()
+print("=== next-up does not step out of an arc still being made ===")
+# Season 1 is still being made, so the episode after its last is in the
+# original anime, not in season 2.
+_gap = {"name": "One Pace", "unfinished_seasons": [1], "videos": [
+    {"id": "G1", "season": 1, "episode": 1, "title": "G1"},
+    {"id": "G2", "season": 1, "episode": 2, "title": "G2"},
+    {"id": "G3", "season": 2, "episode": 1, "title": "G3"}]}
+_ml._bookmarks.get_all = lambda: {}
+_ml._bookmarks.get = lambda eid: None
+_ml._watched.get_all_series_ids = lambda: ["g"]
+_ml._fetch_provider_meta = lambda ct, sid: _gap
+_pa.series_order = lambda: {"g": 0}
+_ml._watched.last_seen = lambda: {}
+for _label, _done, _want in (("caught up on season 1", {"G1", "G2"}, []),
+                             ("part-way through season 1", {"G1"}, ["G2"]),
+                             ("already into season 2", {"G1", "G2", "G3"}, [])):
+    _ml._watched.get_watched = lambda sid, _d=_done: _d
+    _r = harness.recorder()
+    _ml.list_continue({})
+    _got = [_re.search(r"[?&]video_id=([^&]+)", u).group(1)
+            for u, _li, _f in _r.directories
+            if _re.search(r"[?&]video_id=([^&]+)", u)]
+    print(f"  {_label:<26} -> {_got}")
+    assert _got == _want, (_label, _got)
+# Without the arc marked, the same store walks straight into season 2.
+_gap_open = dict(_gap)
+_gap_open.pop("unfinished_seasons")
+_ml._fetch_provider_meta = lambda ct, sid: _gap_open
+_ml._watched.get_watched = lambda sid: {"G1", "G2"}
+_r = harness.recorder()
+_ml.list_continue({})
+assert [_re.search(r"[?&]video_id=([^&]+)", u).group(1)
+        for u, _li, _f in _r.directories
+        if _re.search(r"[?&]video_id=([^&]+)", u)] == ["G3"], "the mark is what stops it"
+print("  the gap holds, and inside the arc nothing changes  OK")
+
 (_ml._bookmarks.get_all, _ml._bookmarks.get, _ml._watched.get_watched,
  _ml._watched.get_all_series_ids, _ml._prefetch_metas,
  _ml._fetch_provider_meta, _pa.series_order, _ml._watched.last_seen) = _cw_keep
